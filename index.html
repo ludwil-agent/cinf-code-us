@@ -38,6 +38,21 @@ th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertic
 td:last-child,th:last-child{text-align:right}
 .small{font-size:13px;color:var(--muted);line-height:1.5}
 .engines li{margin-bottom:12px;line-height:1.5;font-size:15px}
+.engine-strip{max-width:1080px;margin:18px auto 0;padding:0 16px}
+.engine-strip .strip-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.engine-strip h2{margin:0;font-size:19px}
+.engine-strip .strip-head .small{margin:0}
+.engine-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.engine-chip{flex:1 0 196px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:12px 14px;box-shadow:0 2px 8px rgba(20,33,61,.05)}
+.engine-chip .name{font-weight:bold;font-size:15px;line-height:1.3}
+.engine-chip .name button{background:none;color:var(--ink);padding:0;margin:0;font-size:15px;font-weight:bold;text-align:left;border-radius:0}
+.engine-chip .name button:hover{color:#1d4e9e;text-decoration:underline}
+.engine-chip .tagline{font-size:13px;color:var(--muted);line-height:1.45;margin:5px 0 8px}
+.engine-chip .seal{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:bold;background:#e2f2e8;color:var(--green)}
+.engine-chip .seal.ref{background:#fdf0d5;color:#8a6100}
+.engine-chip .areas{margin-top:9px;font-size:12.5px;color:var(--muted);line-height:1.9}
+.engine-chip .areas button{background:#eef3fb;color:#1d3461;padding:2px 9px;margin:0 3px 0 0;font-size:12px;border-radius:999px}
+.engine-chip .areas button:hover{background:#dbe7fa}
 a{color:#1d4e9e}
 footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40px;line-height:1.6}
 .invite-box{background:#f2efe4;border:1px dashed var(--gold);border-radius:12px;padding:14px;margin-top:14px;word-break:break-all;font-size:14px;display:none}
@@ -76,7 +91,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
 .sync-feed .feed-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 .sync-feed .feed-item .msg{flex:1;min-width:220px}
 .flash,.flash td{background:#ffe98a!important}
-@media print{header,footer,button,.gate,.live-notice{display:none}}
+@media print{header,footer,button,.gate,.engine-strip,.live-notice{display:none}}
 </style>
 </head>
 <body>
@@ -84,8 +99,16 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
   <div class="mark">Open source · Built in the open</div>
   <h1>CINF CODE <span style="color:var(--gold)">US</span></h1>
   <p>The owner and the accountant in the same app. A small business owner runs the numbers all year; their CPA or bookkeeper joins <b>only by the owner's invite</b> and sees exactly what the owner shares.</p>
-  <span class="badge">Prototype v0.5 · Tax year 2026 · English only</span>
+  <span class="badge">Prototype v0.7 · Tax year 2026 · English only</span>
 </header>
+
+<section class="engine-strip" id="engineStrip" aria-label="Open American engines">
+  <div class="strip-head">
+    <h2>⚙️ Powered by open American engines</h2>
+    <p class="small">Free, valid, no black box — tap an area to see that engine at work in the demo.</p>
+  </div>
+  <div class="engine-row" id="engineRow"></div>
+</section>
 
 <section class="gate" id="gate">
   <div class="gate-grid">
@@ -397,7 +420,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
     </section>
   </div>
 
-  <section class="card engines" style="margin-top:18px">
+  <section class="card engines" id="engines" style="margin-top:18px">
     <h2>⚙️ Open American engines — what is embedded, what is referenced, and why</h2>
     <p class="sub">Free engines, each with a real job here. License honesty decides what "embedded" means: CC0 and public-domain work is embedded; copyleft (AGPL/GPL) engines are linked, not copied, so this project keeps its noncommercial license; nothing paid is embedded.</p>
     <div id="engineCrossCheck"></div>
@@ -1434,6 +1457,7 @@ function gateError(msg) { $('gateError').textContent = msg || ''; }
 function enterApp(nextMode) {
   mode = nextMode;
   $('gate').hidden = true;
+  $('engineStrip').hidden = true;
   $('appMain').hidden = false;
   var pill = $('modePill');
   if (mode === 'vault') {
@@ -1701,6 +1725,41 @@ $('importBackupBtn').addEventListener('click', function () {
     '</b>. Comparison only — it never changes your estimate.</p>' +
     '<table><tr><th>Figure</th><th>This app</th><th>Tax-Calculator</th><th></th></tr>' +
     rows + '</table>';
+})();
+
+/* ---------- home-screen engine strip (v0.7) ----------
+   Slim presentation on the first screen, rendered from the same
+   registry as the detailed section so nothing drifts: name, one-line
+   job, honest seal (embedded vs. reference), and the app areas each
+   engine helps. Tapping an area walks into the demo and jumps
+   straight to that area, highlighted. */
+(function renderEngineStrip() {
+  var row = $('engineRow');
+  if (!row || typeof CinfEngines === 'undefined') return;
+  row.innerHTML = CinfEngines.ENGINES.map(function (e) {
+    var embedded = e.embedded !== 'reference-only';
+    var areas = (e.helpsAreas || []).map(function (a) {
+      return '<button type="button" data-jump="' + esc(a.target) + '">' +
+        esc(a.label) + '</button>';
+    }).join('');
+    return '<div class="engine-chip"><div class="name">' +
+      '<button type="button" data-jump="engines" title="See how this engine works">' +
+      esc(e.name) + '</button></div>' +
+      '<p class="tagline">' + esc(e.tagline) + '</p>' +
+      '<span class="seal' + (embedded ? '' : ' ref') + '">' + esc(e.seal) + '</span>' +
+      '<div class="areas">Helps: ' + areas + '</div></div>';
+  }).join('');
+  row.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('[data-jump]') : null;
+    if (!btn) return;
+    applyState(defaultState());
+    enterApp('explore');
+    var target = $(btn.getAttribute('data-jump'));
+    if (!target) return;
+    if (target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target.classList.add('flash');
+    setTimeout(function () { target.classList.remove('flash'); }, 1800);
+  });
 })();
 
 /* ---------- boot: two paths in ---------- */

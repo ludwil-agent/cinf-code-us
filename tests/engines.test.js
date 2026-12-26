@@ -68,4 +68,29 @@ engines.ENGINES.forEach(e => {
   ok(e.task && e.helps && e.whyAlternative && e.license, 'engine fully described: ' + e.id);
 });
 
+/* Home-screen strip fields (v0.7): one-line job, honest seal, areas helped */
+const fs = require('fs');
+const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+engines.ENGINES.forEach(e => {
+  ok(e.tagline && e.tagline.length <= 70, 'short tagline for home strip: ' + e.id);
+  ok(e.seal, 'seal present: ' + e.id);
+  ok(Array.isArray(e.helpsAreas) && e.helpsAreas.length >= 2,
+     'helps at least two app areas: ' + e.id);
+  e.helpsAreas.forEach(a => {
+    ok(a.label && a.target, 'area label+target: ' + e.id);
+    ok(html.includes('id="' + a.target + '"'),
+       'jump target exists in the app: ' + a.target);
+  });
+  if (e.embedded === 'reference-only') {
+    ok(/^Reference/.test(e.seal), 'reference seal never claims embedded: ' + e.id);
+  } else {
+    ok(/Embedded/.test(e.seal), 'embedded seal says so: ' + e.id);
+  }
+});
+ok(html.includes('id="engineStrip"') && html.includes('id="engineRow"'),
+   'home strip present on first screen');
+ok(html.indexOf('id="engineStrip"') < html.indexOf('id="gate"'),
+   'strip presented before the entry gate');
+ok(html.includes('id="engines"'), 'detailed engines section is a jump target');
+
 console.log('All ' + n + ' engines tests passed.');

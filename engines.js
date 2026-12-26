@@ -146,6 +146,9 @@
     {
       id: 'tax-calculator', name: 'PSLmodels Tax-Calculator',
       license: 'CC0 1.0 / public domain', embedded: 'embedded-parameters',
+      tagline: 'Federal law parameters that cross-check every estimate',
+      seal: '\u2713 Embedded \u00b7 CC0 \u00b7 free',
+      helpsAreas: [{label:'Dashboard',target:'owner'},{label:'Quarterly taxes',target:'quarterly'},{label:'Payroll',target:'payroll'}],
       url: 'https://github.com/PSLmodels/Tax-Calculator',
       task: 'Federal parameter source + cross-check: its verified 2026 ' +
             'parameters (standard deduction, Social Security wage base, ' +
@@ -165,6 +168,9 @@
     {
       id: 'irs-direct-file', name: 'IRS Direct File',
       license: 'Public domain (archived)', embedded: 'embedded-design',
+      tagline: 'Guided interview: every answer names its IRS form',
+      seal: '\u2713 Embedded design \u00b7 public domain',
+      helpsAreas: [{label:'Dashboard',target:'owner'},{label:'Checklist',target:'checklist'},{label:'Accountant',target:'accountant'}],
       url: 'https://github.com/IRS-Public/direct-file',
       task: 'Guided-interview design: its Fact Graph idea is ' +
             'reimplemented as the fact map in engines.js \u2014 every ' +
@@ -180,6 +186,9 @@
     {
       id: 'policyengine-us', name: 'PolicyEngine US',
       license: 'AGPL-3.0', embedded: 'reference-only',
+      tagline: 'Federal + state rules engine, the next server step',
+      seal: 'Reference \u00b7 AGPL \u00b7 free',
+      helpsAreas: [{label:'Dashboard',target:'owner'},{label:'Sales tax',target:'sales'},{label:'Nexus',target:'nexus'}],
       url: 'https://github.com/PolicyEngine/policyengine-us',
       task: 'Candidate federal + state tax-benefit engine for a future ' +
             'server version (state income tax is the big missing piece).',
@@ -194,6 +203,9 @@
     {
       id: 'opentaxsolver', name: 'OpenTaxSolver',
       license: 'GPL-2.0', embedded: 'reference-only',
+      tagline: 'Fills official IRS PDFs: estimate to paper',
+      seal: 'Reference \u00b7 GPL \u00b7 free',
+      helpsAreas: [{label:'Checklist',target:'checklist'},{label:'Accountant',target:'accountant'}],
       url: 'https://sourceforge.net/projects/opentaxsolver/',
       task: 'Candidate filing-output engine: Form 1040, Schedules ' +
             'A\u2013D/SE and several state returns, filling official PDFs.',
@@ -208,6 +220,9 @@
     {
       id: 'sales-tax-apis', name: 'TaxJar / Avalara / Stripe Tax',
       license: 'Commercial', embedded: 'reference-only',
+      tagline: 'Exact rate by address: the paid piece we never fake',
+      seal: 'Reference \u00b7 commercial \u00b7 not embedded',
+      helpsAreas: [{label:'Sales tax',target:'sales'},{label:'Nexus',target:'nexus'}],
       url: null,
       task: 'Candidate rooftop-accurate sales-tax rates and filing.',
       helps: 'Exact rate by delivery address is the one sales-tax job ' +

@@ -211,3 +211,28 @@ Substitui a licença MIT desta versão em diante; cópias obtidas sob a licença
 - Tests: previous 260 assertions untouched and passing, plus 46 new
   engines assertions. Estimator math unchanged (cross-check is
   comparison only, proven by test).
+
+## 2026-12-26 — v0.7: engines presented on the home screen
+
+- Wilson asked to also present the engines on the first screen,
+  intelligently and cleanly, without overloading it: show the public
+  these functions are valid and good, with the engines visibly helping
+  the other areas of the app.
+- Slim strip between header and entry gate, rendered from the same
+  `engines.js` registry (single source, no drift): each engine gets a
+  chip with name, one-line job, honest seal (✓ Embedded · CC0 · free /
+  ✓ Embedded design · public domain / Reference · AGPL/GPL · free /
+  Reference · commercial · not embedded) and the areas it helps —
+  Dashboard, Quarterly taxes, Payroll, Checklist, Accountant, Sales
+  tax, Nexus. Horizontal scroll row, so the first screen stays light.
+- Tapping an area walks into the demo and jumps straight to that area,
+  highlighted; tapping an engine name jumps to the detailed engines
+  section (now `id="engines"`). Strip hides inside the app; print CSS
+  hides it too. Badge corrected to v0.7. Nothing existing changed:
+  estimator, vault, sync, audit untouched.
+- Tests: full suite 355 assertions (109 tax + 44 audit + 61 security +
+  46 sync + 95 engines, +49 new strip/registry checks incl. every jump
+  target existing in the page) plus 39 simulated clicks in jsdom
+  running the real page: 5 chips render, seals honest, area click
+  enters demo + scrolls + highlights, name click lands on engines
+  detail, cross-check still renders, explore/dashboard unchanged.

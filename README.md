@@ -120,7 +120,7 @@ BroadcastChannel; vault data never travels that way). The real product
 syncs through the server between the owner's and the accountant's
 devices, delivering events only inside the invited scope and period.
 
-## Open American engines — embedded, referenced, and why (v0.6)
+## Open American engines — embedded, referenced, and why (v0.6, home strip v0.7)
 
 Free engines, each with a real job in this app. License honesty decides
 what "embedded" means: CC0 and public-domain work is embedded; copyleft
@@ -128,6 +128,14 @@ what "embedded" means: CC0 and public-domain work is embedded; copyleft
 PolyForm Noncommercial license; nothing paid is embedded. The registry
 in `engines.js` is the single source for this table and the in-app
 section, so the public description never drifts from the code.
+
+Since v0.7 the engines are also presented on the home screen, before
+the entry gate: a slim strip with each engine's name, one-line job,
+honest seal (embedded vs. reference, license, free) and the app areas
+it helps (Dashboard, Quarterly taxes, Payroll, Checklist, Accountant,
+Sales tax, Nexus). Tapping an area walks into the demo and jumps
+straight to that area, highlighted; tapping an engine name jumps to
+the detailed engines section below.
 
 | Engine | License | Status here | Its job in this app | What it helps with | Why it is the free/open alternative |
 |---|---|---|---|---|---|
@@ -205,9 +213,9 @@ node tests/security.test.js  # 61 assertions: vault roundtrip, wrong
                              # vectors, invite scope, encrypted backup
 node tests/sync.test.js      # 46 assertions: live events, scope delivery,
                              # jump targets, score delta, audit ref hashing
-node tests/engines.test.js   # 46 assertions: embedded CC0 parameters
+node tests/engines.test.js   # 95 assertions: embedded CC0 parameters
                              # cross-check the app, Direct File fact map,
-                             # license honesty of the engine registry
+                             # license honesty + home-strip fields/areas
 ```
 
 ## Sources
