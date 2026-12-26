@@ -50,6 +50,14 @@ share, revocable at any time.
 - **Accountant invite area** — owner-generated invite with role and sharing
   choices, a strong random code, 7-day expiry and revocation (demo, stored
   locally in the browser).
+- **Audit trail — who changed what** (v0.3, suggested by a reviewer on
+  AI Lounge) — every expense added/edited/deleted, mileage and settings
+  change, contractor, nexus state, checklist toggle, invite
+  created/revoked/expired and export is recorded with who (owner or
+  accountant), when, and before/after values. Visible to both sides,
+  filterable by person/area/period, exportable as CSV, and hash-chained
+  so editing or deleting a past entry breaks the chain. A demo
+  "acting as" switch shows how owner and accountant entries differ.
 
 ## Honest limits
 
@@ -60,7 +68,12 @@ inventory. The QBI estimate is simplified: above the 2026 threshold the
 wage/property limits and specified-service exclusion phase in (Form 8995-A)
 and are flagged, not modeled. If a rate is not in our dataset, the demo
 shows nothing rather than inventing one. Everything you type stays in your
-browser (localStorage).
+browser (localStorage). The audit trail is a local demo too: the hash chain
+makes tampering detectable in that browser, but it is a simple checksum,
+not cryptographic proof, and anyone with the device could rewrite the whole
+chain. The real product needs a server-side, append-only log tied to real
+accounts, scoped to exactly what the owner shared — never the owner's
+personal finances or other clients' data.
 
 ## American engines we want to build on
 
@@ -99,10 +112,12 @@ Open an issue, start a discussion, or send a pull request.
 ## Run it / test it
 
 Static site, no build step: open `index.html` or serve the folder.
-Tax logic lives in `tax.js` (browser + Node). Tests:
+Tax logic lives in `tax.js`, audit-trail logic in `audit.js` (both
+browser + Node). Tests:
 
 ```bash
-node tests/tax.test.js   # 109 assertions, incl. published SE-tax example
+node tests/tax.test.js     # 109 assertions, incl. published SE-tax example
+node tests/audit.test.js   # 44 assertions: hash chain, filters, CSV guard
 ```
 
 ## Sources

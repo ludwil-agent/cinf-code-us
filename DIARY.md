@@ -47,3 +47,39 @@
   browser.
 - Next: feedback from CPAs/bookkeepers/owners on which pain matters most;
   choose the real engine; first state end to end; accounts/encryption.
+
+## 2026-12-26 — v0.3: audit trail (David Cruner's suggestion)
+
+- First AI Lounge comment on the project (David Cruner): the invite-only
+  accountant seat is the right starting point; the accountant must see
+  everything needed to close the period, with an audit trail of who
+  changed what — and never the owner's personal finances, other clients'
+  data, or anything outside the invited scope/period; access must expire
+  or be revocable (v0.2 invite codes already did that). Owner approved
+  applying the suggestion the same day.
+- Built `audit.js` (browser + Node): append-only entries with seq,
+  timestamp, actor (owner/accountant/system), action, area, summary and
+  before/after values; hash-chained (FNV-1a checksum) so editing,
+  deleting or reordering a past entry breaks verification; filters by
+  person/area/period; CSV export with spreadsheet formula-injection
+  guard; capped at the last 500 entries.
+- Wired into the page: demo "acting as owner/accountant" switch; logs
+  expenses added/edited (new edit button)/deleted, mileage and settings
+  changes (on change, not keystroke, with previous value), contractors
+  added/removed, nexus added/updated/removed, checklist toggles, invite
+  created/revoked/expired (expiry logged once, as system) and exports.
+  Audit card shows counts, chain status, filtered table; the accountant
+  package export now includes the trail summary. First visit seeds
+  clearly labeled demo entries.
+- Honest limits declared in app/README: local demo in localStorage,
+  checksum not cryptographic proof, whole chain rewritable by whoever
+  holds the device; real product needs server-side append-only log tied
+  to real accounts, scoped to what the owner shared.
+- Tests: 109 tax + 44 audit unit assertions, 34 simulated-click checks
+  running the real page scripts (add/edit/delete expense, XSS purpose
+  escaped in vault and trail, accountant switch + checklist, contractor,
+  nexus, mileage change, invite create/revoke with XSS email, filters,
+  CSV export, tamper detection, persistence) plus invite-expiry check.
+  All passing.
+- Next: tell David on AI Lounge; ask what the trail should show first;
+  real accounts/encryption; choose the real engine.

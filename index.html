@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CINF CODE US — Owner + Accountant, One Tax Workspace</title>
-<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace. 2026 federal estimate with QBI, expense vault, mileage, 1099 tracker, safe harbor, sales tax, nexus, reserve planner and an accountant readiness checklist.">
+<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace, with a hash-chained audit trail of who changed what. 2026 federal estimate with QBI, expense vault, mileage, 1099 tracker, safe harbor, sales tax, nexus, reserve planner and an accountant readiness checklist.">
 <style>
 :root{--ink:#14213d;--gold:#c9a227;--paper:#f7f5ef;--card:#fff;--muted:#5b6472;--green:#1d6f4e;--red:#b3261e;--line:#e3ded0}
 *{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink)}
@@ -43,6 +43,14 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
 .invite-box{background:#f2efe4;border:1px dashed var(--gold);border-radius:12px;padding:14px;margin-top:14px;word-break:break-all;font-size:14px;display:none}
 .check-item{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
 .check-item label{margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);cursor:pointer}
+.acting-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:15px}
+.acting-bar select{width:auto;padding:7px 10px;font-size:15px}
+.acting-bar .small{flex:1;min-width:220px}
+.pill.owner{background:#e8ecf7;color:#1d3461}.pill.accountant{background:#fdf0d5;color:#8a6100}.pill.system{background:#eee;color:var(--muted)}
+.audit-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.audit-list{max-height:420px;overflow:auto;margin-top:10px}
+.audit-list td{font-size:13.5px}
+.wide{grid-column:1/-1}
 @media print{header,footer,button{display:none}}
 </style>
 </head>
@@ -51,10 +59,19 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
   <div class="mark">Open source · Built in the open</div>
   <h1>CINF CODE <span style="color:var(--gold)">US</span></h1>
   <p>The owner and the accountant in the same app. A small business owner runs the numbers all year; their CPA or bookkeeper joins <b>only by the owner's invite</b> and sees exactly what the owner shares.</p>
-  <span class="badge">Prototype v0.2 · Tax year 2026 · English only</span>
+  <span class="badge">Prototype v0.3 · Tax year 2026 · English only</span>
 </header>
 <main>
-  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns and does not replace a CPA. It now includes the QBI deduction estimate, mileage, home office, 1099 tracking, safe harbor, penalties and a tax-reserve planner — but still ignores credits, capital gains, state income tax, Additional Medicare Tax, depreciation and inventory. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. Everything you type stays in your browser (localStorage). Help us design the real engines on GitHub.</div>
+  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns and does not replace a CPA. It now includes the QBI deduction estimate, mileage, home office, 1099 tracking, safe harbor, penalties and a tax-reserve planner — but still ignores credits, capital gains, state income tax, Additional Medicare Tax, depreciation and inventory. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. Everything you type stays in your browser (localStorage) — including the audit trail, which is hash-chained so edits to past entries show, but is still a local demo, not server-side proof. Help us design the real engines on GitHub.</div>
+
+  <div class="acting-bar">
+    <label for="actingAs" style="margin:0">You are acting as</label>
+    <select id="actingAs">
+      <option value="owner">🏪 Owner</option>
+      <option value="accountant">🤝 Accountant (invited)</option>
+    </select>
+    <span class="small">Demo switch: every change below is written to the audit trail under this name, so owner and accountant can both see who changed what. In the real product this comes from real accounts — the accountant only gets in by the owner's invite.</span>
+  </div>
 
   <div class="grid">
     <section class="card" id="owner">
@@ -185,7 +202,42 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <button class="gold" id="inviteBtn">Create invite link</button>
       <button class="danger" id="revokeBtn" style="display:none">Revoke invite</button>
       <div class="invite-box" id="inviteBox"></div>
-      <p class="small">Demo only: the invite is generated and stored locally in your browser, with a strong random code, a 7-day expiry and real revocation in this browser. The real product needs accounts, encryption and an audit trail — that's exactly what we want to design with you.</p>
+      <p class="small">Demo only: the invite is generated and stored locally in your browser, with a strong random code, a 7-day expiry and real revocation in this browser. Creating, revoking or letting an invite expire is written to the audit trail below. The real product needs accounts and encryption — that's exactly what we want to design with you.</p>
+    </section>
+
+    <section class="card wide" id="audit">
+      <h2>🕵️ Audit trail — who changed what</h2>
+      <p class="sub">Suggested by a reviewer on AI Lounge: the accountant must see everything needed to close the period, <b>with an audit trail of who changed what</b> — and never the owner's personal finances or other clients' data. Every expense, mileage/settings change, contractor, nexus state, checklist item and invite action is recorded here with before/after values, visible to both sides. Entries are hash-chained: editing or deleting a past entry breaks the chain.</p>
+      <div class="audit-filters">
+        <div><label for="auditActor">Who</label>
+          <select id="auditActor">
+            <option value="all">Everyone</option>
+            <option value="owner">Owner</option>
+            <option value="accountant">Accountant</option>
+            <option value="system">System</option>
+          </select></div>
+        <div><label for="auditEntity">Area</label>
+          <select id="auditEntity">
+            <option value="all">All areas</option>
+            <option value="expense">Expenses</option>
+            <option value="settings">Settings &amp; mileage</option>
+            <option value="contractor">Contractors / 1099</option>
+            <option value="nexus">Nexus states</option>
+            <option value="checklist">Readiness checklist</option>
+            <option value="invite">Accountant invite</option>
+            <option value="export">Exports</option>
+          </select></div>
+        <div><label for="auditPeriod">Period</label>
+          <select id="auditPeriod">
+            <option value="all">All time</option>
+            <option value="today">Today</option>
+            <option value="7d">Last 7 days</option>
+            <option value="30d">Last 30 days</option>
+          </select></div>
+      </div>
+      <button class="gold" id="exportAuditBtn">Export audit trail (CSV)</button>
+      <div id="auditOut"></div>
+      <p class="small">Honest limits: this demo log lives in your browser (localStorage, last 500 entries). The hash chain makes tampering <i>detectable</i> here, but anyone with the device could rewrite the whole chain — it is not cryptographic proof. The real product needs a server-side, append-only log tied to real owner/accountant accounts, scoped to exactly what the owner shared.</p>
     </section>
   </div>
 
@@ -206,6 +258,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
   Built in the open · Feedback and pull requests welcome on GitHub.
 </footer>
 <script src="tax.js"></script>
+<script src="audit.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var money = function (n) { return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); };
@@ -248,6 +301,68 @@ var CHECKLIST_ITEMS = [
 var checklist = load('cinf-us-v2-checklist', CHECKLIST_ITEMS.map(function (label, i) {
   return { label: label, done: i < 4 };
 }));
+
+/* ---------- audit trail: who changed what ---------- */
+var actingAs = load('cinf-us-v3-acting-as', 'owner');
+if (actingAs !== 'accountant') actingAs = 'owner';
+var auditLog = load('cinf-us-v3-audit', null);
+if (!Array.isArray(auditLog)) {
+  /* First visit: seed clearly-labeled demo entries matching the demo data
+     above, so the trail is not empty. Real actions append after these. */
+  var seedBase = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  auditLog = [];
+  auditLog = CinfAudit.append(auditLog, { actor: 'system', action: 'seeded', entity: 'settings', summary: 'Demo workspace created with sample bakery data (demo seed)', at: seedBase });
+  auditLog = CinfAudit.append(auditLog, { actor: 'owner', action: 'added', entity: 'expense', summary: 'Expense added: Supplies — Flour, yeast and packaging (demo seed)', after: '$2,850.00', at: seedBase + 3600000 });
+  auditLog = CinfAudit.append(auditLog, { actor: 'owner', action: 'added', entity: 'contractor', summary: 'Contractor added: Alex Rivera — web design, no W-9 yet (demo seed)', after: '$2,400.00 paid', at: seedBase + 7200000 });
+  auditLog = CinfAudit.append(auditLog, { actor: 'owner', action: 'checked', entity: 'checklist', summary: 'Checklist: "Bank and credit-card statements" marked ready (demo seed)', before: 'missing', after: 'ready', at: seedBase + 10800000 });
+  save('cinf-us-v3-audit', auditLog);
+}
+function logAudit(action, entity, summary, before, after, actor) {
+  auditLog = CinfAudit.append(auditLog, {
+    actor: actor || actingAs, action: action, entity: entity,
+    summary: summary, before: before, after: after
+  });
+  save('cinf-us-v3-audit', auditLog);
+  renderAudit();
+}
+function actorPill(actor) {
+  var label = actor === 'owner' ? '🏪 Owner' : actor === 'accountant' ? '🤝 Accountant' : '⚙️ System';
+  return '<span class="pill ' + esc(actor) + '">' + label + '</span>';
+}
+function renderAudit() {
+  var period = $('auditPeriod').value;
+  var from = null;
+  if (period === 'today') { var d = new Date(); d.setHours(0, 0, 0, 0); from = d.getTime(); }
+  else if (period === '7d') from = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  else if (period === '30d') from = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  var entries = CinfAudit.filter(auditLog, {
+    actor: $('auditActor').value, entity: $('auditEntity').value, from: from
+  });
+  var chain = CinfAudit.verify(auditLog);
+  var sum = CinfAudit.summarize(auditLog);
+  var html = '<div class="rows">' +
+    row('Entries in trail', sum.total + ' (owner ' + sum.byActor.owner +
+      ' · accountant ' + sum.byActor.accountant + ' · system ' + sum.byActor.system + ')') +
+    row('Showing', entries.length + ' after filters') +
+    row('Hash chain', chain.ok
+      ? '<span class="pill ok">Intact ✓</span> ' + chain.checked + ' entries verified'
+      : '<span class="pill bad">Broken ✗</span> first break at entry #' + chain.brokenAtSeq) +
+    '</div>';
+  if (!entries.length) {
+    html += '<p class="small">No entries match these filters yet. Add an expense or toggle a checklist item and it will appear here.</p>';
+  } else {
+    html += '<div class="audit-list"><table><tr><th>When</th><th>Who</th><th>What changed</th><th>Before → after</th></tr>' +
+      entries.slice().reverse().map(function (e) {
+        var change = (e.before != null || e.after != null)
+          ? esc(e.before == null ? '—' : e.before) + ' → <b>' + esc(e.after == null ? '—' : e.after) + '</b>'
+          : '—';
+        return '<tr><td>' + esc(new Date(e.at).toLocaleString('en-US')) + '<br><span class="small">#' + e.seq +
+          ' · ' + esc(e.hash) + '</span></td><td>' + actorPill(e.actor) + '</td><td><b>' + esc(e.action) +
+          '</b> · ' + esc(e.entity) + '<br>' + esc(e.summary) + '</td><td>' + change + '</td></tr>';
+      }).join('') + '</table></div>';
+  }
+  $('auditOut').innerHTML = html;
+}
 
 /* ---------- selects ---------- */
 var stateSel = $('state'), nexusSel = $('nexusState');
@@ -344,7 +459,8 @@ function renderVault() {
     expenses.map(function (e, i) {
       return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.category) + '<br><span class="small">' + esc(e.purpose) +
         (e.hasReceipt ? '' : ' · <b>no receipt</b>') + '</span></td><td><b>' + money(Math.max(0, parseFloat(e.amount) || 0)) +
-        '</b></td><td><button class="small-btn" data-del-expense="' + i + '">Delete</button></td></tr>';
+        '</b></td><td><button class="small-btn" data-edit-expense="' + i + '">Edit</button> ' +
+        '<button class="small-btn" data-del-expense="' + i + '">Delete</button></td></tr>';
     }).join('') + '</table>';
   $('vaultOut').innerHTML = html;
 }
@@ -447,6 +563,7 @@ function renderChecklist() {
 function renderAll() {
   renderVault(); renderDeductions(); renderOwner(); renderDeadlines();
   renderContractors(); renderSales(); renderNexus(); renderPayroll(); renderChecklist();
+  renderAudit();
 }
 
 /* ---------- events ---------- */
@@ -460,16 +577,32 @@ function renderAll() {
 ['state','saleAmt','useAvg'].forEach(function (id) { $(id).addEventListener('input', renderSales); });
 ['wages','employees','depositAmt','depositDays','depositNotice'].forEach(function (id) { $(id).addEventListener('input', renderPayroll); });
 
+var editingExpense = -1;
+function expenseLabel(e) {
+  return e.category + ' — ' + e.purpose + ' (' + e.date + (e.hasReceipt ? ', receipt on file' : ', NO receipt') + ')';
+}
 $('addExpenseBtn').addEventListener('click', function () {
   var amount = parseFloat($('expAmount').value);
   if (!isFinite(amount) || amount <= 0) { alert('Enter an expense amount greater than zero.'); return; }
-  expenses.push({
+  var entry = {
     date: $('expDate').value || new Date().toISOString().slice(0, 10),
     category: $('expCategory').value,
     amount: amount,
     purpose: $('expPurpose').value.trim() || '(no purpose noted)',
     hasReceipt: $('expReceipt').checked
-  });
+  };
+  if (editingExpense >= 0 && expenses[editingExpense]) {
+    var old = expenses[editingExpense];
+    expenses[editingExpense] = entry;
+    logAudit('edited', 'expense', 'Expense edited: ' + expenseLabel(entry),
+      money(Math.max(0, parseFloat(old.amount) || 0)) + ' · ' + expenseLabel(old),
+      money(amount) + ' · ' + expenseLabel(entry));
+    editingExpense = -1;
+    $('addExpenseBtn').textContent = 'Add expense';
+  } else {
+    expenses.push(entry);
+    logAudit('added', 'expense', 'Expense added: ' + expenseLabel(entry), null, money(amount));
+  }
   save('cinf-us-v2-expenses', expenses);
   $('expAmount').value = ''; $('expPurpose').value = '';
   renderVault(); renderOwner();
@@ -482,28 +615,55 @@ $('exportCsvBtn').addEventListener('click', function () {
       '"' + String(e.purpose).replace(/"/g, '""') + '"', e.hasReceipt ? 'yes' : 'no'].join(','));
   });
   download('cinf-code-us-expenses.csv', lines.join('\n'));
+  logAudit('exported', 'export', 'Expense vault exported as CSV (' + expenses.length + ' expenses)', null, null);
 });
 document.addEventListener('click', function (ev) {
   var t = ev.target;
-  if (t.getAttribute && t.getAttribute('data-del-expense') !== null) {
-    expenses.splice(parseInt(t.getAttribute('data-del-expense'), 10), 1);
+  if (!t.getAttribute) return;
+  if (t.getAttribute('data-edit-expense') !== null) {
+    var idx = parseInt(t.getAttribute('data-edit-expense'), 10);
+    var e = expenses[idx];
+    if (!e) return;
+    editingExpense = idx;
+    $('expDate').value = e.date; $('expCategory').value = e.category;
+    $('expAmount').value = e.amount; $('expPurpose').value = e.purpose;
+    $('expReceipt').checked = !!e.hasReceipt;
+    $('addExpenseBtn').textContent = 'Save edited expense';
+    $('expAmount').focus();
+  }
+  if (t.getAttribute('data-del-expense') !== null) {
+    var removed = expenses.splice(parseInt(t.getAttribute('data-del-expense'), 10), 1)[0];
+    if (removed) logAudit('deleted', 'expense', 'Expense deleted: ' + expenseLabel(removed),
+      money(Math.max(0, parseFloat(removed.amount) || 0)), null);
+    editingExpense = -1; $('addExpenseBtn').textContent = 'Add expense';
     save('cinf-us-v2-expenses', expenses); renderVault(); renderOwner();
   }
-  if (t.getAttribute && t.getAttribute('data-del-contractor') !== null) {
-    contractors.splice(parseInt(t.getAttribute('data-del-contractor'), 10), 1);
+  if (t.getAttribute('data-del-contractor') !== null) {
+    var gone = contractors.splice(parseInt(t.getAttribute('data-del-contractor'), 10), 1)[0];
+    if (gone) logAudit('deleted', 'contractor', 'Contractor removed: ' + gone.name +
+      (gone.hasW9 ? ' (W-9 was on file)' : ' (no W-9)'),
+      money(Math.max(0, parseFloat(gone.paid) || 0)) + ' paid', null);
     save('cinf-us-v2-contractors', contractors); renderContractors();
   }
-  if (t.getAttribute && t.getAttribute('data-del-nexus') !== null) {
+  if (t.getAttribute('data-del-nexus') !== null) {
     var code = t.getAttribute('data-del-nexus');
+    var tracked = nexusEntries.filter(function (e) { return e.code === code; })[0];
     nexusEntries = nexusEntries.filter(function (e) { return e.code !== code; });
+    if (tracked) logAudit('removed', 'nexus', 'Nexus tracking removed: ' + code,
+      money(Math.max(0, parseFloat(tracked.sales) || 0)) + ' sold into state', null);
     save('cinf-us-v2-nexus', nexusEntries); renderNexus();
   }
 });
 document.addEventListener('change', function (ev) {
   var t = ev.target;
   if (t.getAttribute && t.getAttribute('data-check') !== null) {
-    checklist[parseInt(t.getAttribute('data-check'), 10)].done = t.checked;
+    var item = checklist[parseInt(t.getAttribute('data-check'), 10)];
+    if (!item) return;
+    item.done = t.checked;
     save('cinf-us-v2-checklist', checklist); renderChecklist();
+    logAudit(t.checked ? 'checked' : 'unchecked', 'checklist',
+      'Checklist: "' + item.label + '" marked ' + (t.checked ? 'ready' : 'missing'),
+      t.checked ? 'missing' : 'ready', t.checked ? 'ready' : 'missing');
   }
 });
 $('addContractorBtn').addEventListener('click', function () {
@@ -512,6 +672,8 @@ $('addContractorBtn').addEventListener('click', function () {
   if (!name) { alert('Enter the contractor name.'); return; }
   if (!isFinite(paid) || paid < 0) { alert('Enter how much you paid this contractor this year.'); return; }
   contractors.push({ name: name, paid: paid, hasW9: $('conW9').checked });
+  logAudit('added', 'contractor', 'Contractor added: ' + name +
+    ($('conW9').checked ? ' (W-9 on file)' : ' (no W-9 yet)'), null, money(paid) + ' paid');
   save('cinf-us-v2-contractors', contractors);
   $('conName').value = ''; $('conPaid').value = ''; $('conW9').checked = false;
   renderContractors();
@@ -520,7 +682,14 @@ $('addNexusBtn').addEventListener('click', function () {
   var code = nexusSel.value;
   var sales = Math.max(0, parseFloat($('nexusSales').value) || 0);
   var existing = nexusEntries.filter(function (e) { return e.code === code; })[0];
-  if (existing) existing.sales = sales; else nexusEntries.push({ code: code, sales: sales });
+  if (existing) {
+    logAudit('edited', 'nexus', 'Nexus sales updated: ' + code,
+      money(Math.max(0, parseFloat(existing.sales) || 0)), money(sales));
+    existing.sales = sales;
+  } else {
+    nexusEntries.push({ code: code, sales: sales });
+    logAudit('added', 'nexus', 'Nexus tracking added: ' + code, null, money(sales) + ' sold into state');
+  }
   save('cinf-us-v2-nexus', nexusEntries);
   renderNexus();
 });
@@ -553,8 +722,15 @@ $('exportPackageBtn').addEventListener('click', function () {
   CinfTax.nexusMulti(nexusEntries).forEach(function (r) {
     lines.push('- ' + (r.state ? r.state.name : '?') + ': ' + money(r.sales) + ' sold, ' + r.pct + '% of threshold (' + r.status + ')');
   });
+  var auditSum = CinfAudit.summarize(auditLog);
+  var chain = CinfAudit.verify(auditLog);
+  lines.push('', 'Audit trail: ' + auditSum.total + ' entries (owner ' + auditSum.byActor.owner +
+    ', accountant ' + auditSum.byActor.accountant + ', system ' + auditSum.byActor.system +
+    '), hash chain ' + (chain.ok ? 'intact' : 'BROKEN at entry #' + chain.brokenAtSeq) +
+    '. Full trail exportable as CSV from the Audit trail card.');
   lines.push('', 'Educational estimator only — not tax advice, does not file returns.');
   download('cinf-code-us-accountant-package.txt', lines.join('\n'));
+  logAudit('exported', 'export', 'Accountant package exported (readiness ' + score.pct + '%)', null, null);
 });
 $('printBtn').addEventListener('click', function () { window.print(); });
 
@@ -574,6 +750,12 @@ function renderInvite() {
   if (!invite) { box.style.display = 'none'; revoke.style.display = 'none'; return; }
   box.style.display = 'block';
   var expired = invite.expiresAt && Date.now() > invite.expiresAt;
+  if (expired && !invite.revoked && !invite.expiryLogged) {
+    invite.expiryLogged = true;
+    save('cinf-us-invite', invite);
+    logAudit('expired', 'invite', 'Invite expired for ' + invite.email + ' (' + invite.role + ')',
+      'active', 'expired', 'system');
+  }
   if (invite.revoked || expired) {
     box.innerHTML = '<b>Invite ' + (invite.revoked ? 'revoked' : 'expired') + '</b> for ' + esc(invite.email) +
       ' (' + esc(invite.role) + '). Create a new one if your accountant still needs access.';
@@ -603,12 +785,63 @@ $('inviteBtn').addEventListener('click', function () {
     business: $('biz').value, code: strongCode(),
     createdAt: Date.now(), expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, revoked: false
   });
+  logAudit('created', 'invite', 'Invite created for ' + email + ' (' + $('acctRole').value +
+    '), shares: ' + (shares.join(', ') || 'nothing yet') + ', expires in 7 days', null, 'active');
   renderInvite();
 });
 $('revokeBtn').addEventListener('click', function () {
   var invite = load('cinf-us-invite', null);
-  if (invite) { invite.revoked = true; save('cinf-us-invite', invite); }
+  if (invite && !invite.revoked) {
+    invite.revoked = true; save('cinf-us-invite', invite);
+    logAudit('revoked', 'invite', 'Invite revoked for ' + invite.email + ' (' + invite.role + ')',
+      'active', 'revoked');
+  }
   renderInvite();
+});
+
+/* ---------- audit: acting-as switch, filters, export, settings ---------- */
+$('actingAs').value = actingAs;
+$('actingAs').addEventListener('change', function () {
+  actingAs = $('actingAs').value === 'accountant' ? 'accountant' : 'owner';
+  save('cinf-us-v3-acting-as', actingAs);
+  logAudit('switched', 'settings', 'Now acting as ' + actingAs + ' (demo switch)', null, actingAs);
+});
+['auditActor', 'auditEntity', 'auditPeriod'].forEach(function (id) {
+  $(id).addEventListener('change', renderAudit);
+});
+$('exportAuditBtn').addEventListener('click', function () {
+  var period = $('auditPeriod').value;
+  var from = null;
+  if (period === 'today') { var d = new Date(); d.setHours(0, 0, 0, 0); from = d.getTime(); }
+  else if (period === '7d') from = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  else if (period === '30d') from = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  var entries = CinfAudit.filter(auditLog, {
+    actor: $('auditActor').value, entity: $('auditEntity').value, from: from
+  });
+  download('cinf-code-us-audit-trail.csv', CinfAudit.toCsv(entries));
+  logAudit('exported', 'export', 'Audit trail exported as CSV (' + entries.length + ' entries shown)', null, null);
+});
+
+/* Settings/mileage changes are logged on blur/Enter ('change'), not on
+   every keystroke, with the previous value kept for before → after. */
+var SETTING_LABELS = {
+  biz: 'Business name', status: 'Filing status', gross: 'Gross receipts 2026',
+  expenses: 'Other business expenses', w2: 'W-2 wages', other: 'Other income',
+  milesH1: 'Business miles Jan–Jun', milesH2: 'Business miles Jul–Dec',
+  tolls: 'Parking and tolls', homeOffice: 'Home office sq ft',
+  priorTax: 'Last year total tax', priorAgi: 'Last year AGI',
+  withholding: 'Withholding this year', reserved: 'Already reserved',
+  weeks: 'Weeks until next payment', wages: 'Annual wages per employee',
+  employees: 'Employees'
+};
+Object.keys(SETTING_LABELS).forEach(function (id) {
+  var el = $(id);
+  var prev = el.value;
+  el.addEventListener('change', function () {
+    if (el.value === prev) return;
+    logAudit('changed', 'settings', SETTING_LABELS[id] + ' changed', prev, el.value);
+    prev = el.value;
+  });
 });
 
 renderAll();
