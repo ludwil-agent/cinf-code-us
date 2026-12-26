@@ -207,6 +207,19 @@ node tests/sync.test.js      # 46 assertions: live events, scope delivery,
 - SBA Office of Advocacy, *2025 Small Business Profile*.
 - NASBA / BLS — CPA and accountant counts.
 
-## License
+## License & names
 
-MIT — see [LICENSE](LICENSE). Referenced engines keep their own licenses.
+Source code: **[PolyForm Noncommercial License 1.0.0](LICENSE)** — free to
+study, test, use and share for **noncommercial purposes only**; commercial
+use of the code is not permitted under that license.
+Referenced engines keep their own licenses.
+
+This license applies to this and future versions; copies obtained under
+the previous MIT license remain governed by that license for those
+copies.
+
+**CINF CODE US** is a name and creative work of
+**Wilson de Jesus (Ludwil Unity)**, © 2026 — see [NOTICE.md](NOTICE.md).
+The license grants no right to use those names or branding as your own
+product. Want a commercial license or a partnership? Open an issue and let's
+talk.
