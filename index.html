@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CINF CODE US — Owner + Accountant, One Tax Workspace</title>
-<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace, with a hash-chained audit trail of who changed what. 2026 federal estimate with QBI, expense vault, mileage, 1099 tracker, safe harbor, sales tax, nexus, reserve planner and an accountant readiness checklist.">
+<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace, guarded by an encrypted local vault (AES-GCM + PBKDF2), two-step verification, invite scope and a hash-chained audit trail. Explore the demo with no password, or create your own encrypted vault.">
 <style>
 :root{--ink:#14213d;--gold:#c9a227;--paper:#f7f5ef;--card:#fff;--muted:#5b6472;--green:#1d6f4e;--red:#b3261e;--line:#e3ded0}
 *{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink)}
@@ -51,7 +51,22 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
 .audit-list{max-height:420px;overflow:auto;margin-top:10px}
 .audit-list td{font-size:13.5px}
 .wide{grid-column:1/-1}
-@media print{header,footer,button{display:none}}
+[hidden]{display:none!important}
+.gate{max-width:1080px;margin:24px auto 0;padding:0 16px}
+.gate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.gate .path{text-align:left}
+.gate .path h2{font-size:24px}
+.gate .path button{width:100%;padding:15px 22px;font-size:16px}
+.gate .error{color:var(--red);font-weight:bold;min-height:20px}
+.mode-pill{display:inline-block;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:bold;background:#e2f2e8;color:var(--green)}
+.mode-pill.visit{background:#fdf0d5;color:#8a6100}
+.scope-banner{background:#eef3fb;border:1px solid #b9c9e8;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:15px;line-height:1.5}
+.diagram{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:14px 0}
+.diagram .node{flex:1;min-width:180px;border:1px solid var(--line);border-radius:12px;padding:14px;background:#fdfcf8;font-size:14px;line-height:1.5}
+.diagram .node b{display:block;font-size:15px;margin-bottom:4px}
+.diagram .arrow{align-self:center;font-size:22px;color:var(--gold)}
+.secret-box{background:#f2efe4;border:1px dashed var(--gold);border-radius:12px;padding:14px;margin-top:14px;word-break:break-all;font-size:15px}
+@media print{header,footer,button,.gate{display:none}}
 </style>
 </head>
 <body>
@@ -59,10 +74,45 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
   <div class="mark">Open source · Built in the open</div>
   <h1>CINF CODE <span style="color:var(--gold)">US</span></h1>
   <p>The owner and the accountant in the same app. A small business owner runs the numbers all year; their CPA or bookkeeper joins <b>only by the owner's invite</b> and sees exactly what the owner shares.</p>
-  <span class="badge">Prototype v0.3 · Tax year 2026 · English only</span>
+  <span class="badge">Prototype v0.4 · Tax year 2026 · English only</span>
 </header>
-<main>
-  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns and does not replace a CPA. It now includes the QBI deduction estimate, mileage, home office, 1099 tracking, safe harbor, penalties and a tax-reserve planner — but still ignores credits, capital gains, state income tax, Additional Medicare Tax, depreciation and inventory. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. Everything you type stays in your browser (localStorage) — including the audit trail, which is hash-chained so edits to past entries show, but is still a local demo, not server-side proof. Help us design the real engines on GitHub.</div>
+
+<section class="gate" id="gate">
+  <div class="gate-grid">
+    <div class="card path">
+      <h2>👀 Explore the app</h2>
+      <p class="sub">Just looking, testing, or helping us polish it? Walk in with <b>no password</b>. You get a sample bakery workspace — every card works, the audit trail records your clicks — and <b>nothing is saved</b> when you leave. This project is built in the open; poke at it.</p>
+      <button class="gold" id="exploreBtn">Explore the demo — no password</button>
+      <p class="small">Sample data only. Your real numbers belong in the vault →</p>
+    </div>
+    <div class="card path" id="vaultPath">
+      <h2>🔐 <span id="vaultPathTitle">Create your encrypted vault</span></h2>
+      <p class="sub" id="vaultPathSub">Using it for real? Your workspace is stored <b>only as ciphertext</b> in this browser — AES-GCM-256, key derived from your password (PBKDF2, 600,000 iterations). Without your password, storage holds nothing readable. Add two-step verification inside.</p>
+      <div id="createVaultForm">
+        <label for="newVaultPassword">Vault password (8+ characters)</label>
+        <input id="newVaultPassword" type="password" autocomplete="new-password" placeholder="Choose a strong password">
+        <label for="newVaultPassword2">Repeat password</label>
+        <input id="newVaultPassword2" type="password" autocomplete="new-password" placeholder="Repeat it">
+        <p class="small" id="passwordStrength"></p>
+        <button class="gold" id="createVaultBtn">Create encrypted vault</button>
+        <p class="small">There is no password recovery in this local demo — if you forget it, the vault cannot be opened. Export an encrypted backup inside.</p>
+      </div>
+      <div id="unlockVaultForm" hidden>
+        <label for="unlockPassword">Vault password</label>
+        <input id="unlockPassword" type="password" autocomplete="current-password" placeholder="Your vault password">
+        <div id="unlockTotpWrap" hidden>
+          <label for="unlockTotp">Two-step code (authenticator app)</label>
+          <input id="unlockTotp" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
+        </div>
+        <button class="gold" id="unlockVaultBtn">Unlock vault</button>
+      </div>
+      <p class="error" id="gateError" role="alert"></p>
+    </div>
+  </div>
+</section>
+
+<main id="appMain" hidden>
+  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns and does not replace a CPA. It includes the QBI deduction estimate, mileage, home office, 1099 tracking, safe harbor, penalties and a tax-reserve planner — but still ignores credits, capital gains, state income tax, Additional Medicare Tax, depreciation and inventory. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. In <b>visit mode</b> nothing is saved. In your <b>vault</b>, everything is stored only as ciphertext in this browser — including the audit trail, which is hash-chained so edits to past entries show, but is still a local demo, not server-side proof. Help us design the real engines on GitHub.</div>
 
   <div class="acting-bar">
     <label for="actingAs" style="margin:0">You are acting as</label>
@@ -71,10 +121,13 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <option value="accountant">🤝 Accountant (invited)</option>
     </select>
     <span class="small">Demo switch: every change below is written to the audit trail under this name, so owner and accountant can both see who changed what. In the real product this comes from real accounts — the accountant only gets in by the owner's invite.</span>
+    <span class="mode-pill visit" id="modePill">👀 Visit mode — sample data, nothing saved</span>
+    <button class="small-btn" id="lockBtn">Exit visit mode</button>
   </div>
+  <div class="scope-banner" id="scopeBanner" hidden></div>
 
   <div class="grid">
-    <section class="card" id="owner">
+    <section class="card" id="owner" data-area="books">
       <h2>🏪 Owner dashboard</h2>
       <p class="sub">Sole proprietor / single-member LLC: Schedule C profit → Schedule SE → Form 1040, estimated live. The expense vault, mileage and home office below feed straight into this estimate.</p>
       <label for="biz">Business name</label><input id="biz" value="Maple Street Bakery">
@@ -92,7 +145,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div class="rows" id="ownerOut"></div>
     </section>
 
-    <section class="card" id="vault">
+    <section class="card" id="vault" data-area="books">
       <h2>🧾 Expense vault</h2>
       <p class="sub">Only 15.2% of owners deduct everything they are entitled to, and about 70% lose a receipt at least once a month (QuickBooks research). Log it when it happens, flag what has no receipt, export it for your accountant.</p>
       <label for="expDate">Date</label><input id="expDate" type="date">
@@ -105,7 +158,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div id="vaultOut"></div>
     </section>
 
-    <section class="card" id="deductions">
+    <section class="card" id="deductions" data-area="books">
       <h2>🚗 Deductions owners forget</h2>
       <p class="sub">2026 has <b>two</b> official mileage rates: 72.5¢/mile Jan–Jun and 76¢/mile Jul–Dec (IRS Notice 2026-10), plus parking and tolls. Home office simplified: $5/sq ft, max 300 sq ft, regular and exclusive use.</p>
       <label for="milesH1">Business miles Jan–Jun 2026</label><input id="milesH1" type="number" value="1200" min="0">
@@ -115,7 +168,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div class="rows" id="deductionsOut"></div>
     </section>
 
-    <section class="card" id="quarterly">
+    <section class="card" id="quarterly" data-area="tax">
       <h2>🗓️ Quarterly estimated taxes</h2>
       <p class="sub">No employer withholds for you, so the IRS expects pay-as-you-go payments (Form 1040-ES). Safe harbor: 90% of this year's tax, or 100% of last year's (110% if last year's AGI was over $150,000).</p>
       <label for="priorTax">Last year's total tax ($)</label><input id="priorTax" type="number" value="24000" min="0">
@@ -125,7 +178,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <p class="small">Generally required when you expect to owe $1,000 or more after withholding and credits. State estimates are separate — most states have their own vouchers.</p>
     </section>
 
-    <section class="card" id="deadlines">
+    <section class="card" id="deadlines" data-area="tax">
       <h2>⏰ Deadlines &amp; late penalties</h2>
       <p class="sub">Failure-to-file is 5%/month (cap 25%), failure-to-pay 0.5%/month (cap 25%) — combined up to 47.5%, plus interest.</p>
       <div id="deadlineOut"></div>
@@ -135,7 +188,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div class="rows" id="penaltyOut"></div>
     </section>
 
-    <section class="card" id="reserve">
+    <section class="card" id="reserve" data-area="tax">
       <h2>🏦 Tax reserve planner</h2>
       <p class="sub">The classic trap: tax money sits in the operating account and gets spent before the IRS asks. Reserve a slice of every dollar of profit, in a separate account.</p>
       <label for="reserved">Already reserved ($)</label><input id="reserved" type="number" value="3000" min="0">
@@ -143,7 +196,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div class="rows" id="reserveOut"></div>
     </section>
 
-    <section class="card" id="contractors">
+    <section class="card" id="contractors" data-area="books">
       <h2>📄 Contractors &amp; Form 1099-NEC</h2>
       <p class="sub">The rule changed: for 2026 payments, Form 1099-NEC is required at <b>$2,000+</b> per contractor (was $600), due February 1, 2027. Collect the W-9 <i>before</i> you pay — chasing it in January is the painful part.</p>
       <label for="conName">Contractor name</label><input id="conName" placeholder="e.g. Alex Rivera, web design">
@@ -153,7 +206,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div id="contractorOut"></div>
     </section>
 
-    <section class="card" id="sales">
+    <section class="card" id="sales" data-area="sales">
       <h2>🧾 Sales tax by state</h2>
       <p class="sub">There is no federal sales tax. 45 states charge their own, and cities/counties add on top — the state base rate is only the floor.</p>
       <label for="state">State</label><select id="state"></select>
@@ -162,7 +215,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div class="rows" id="salesOut"></div>
     </section>
 
-    <section class="card" id="nexus">
+    <section class="card" id="nexus" data-area="sales">
       <h2>📍 Economic nexus, every state</h2>
       <p class="sub">Since <i>South Dakota v. Wayfair</i> (2018), selling into a state past its threshold creates a duty to collect that state's sales tax — even with no office there. Most states: $100,000. CA/TX/NY: $500,000. 72% of businesses call online sales-tax law complex or confusing (Avalara).</p>
       <label for="nexusState">State you sell into</label><select id="nexusState"></select>
@@ -171,7 +224,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div id="nexusOut"></div>
     </section>
 
-    <section class="card" id="payroll">
+    <section class="card" id="payroll" data-area="payroll">
       <h2>👥 Payroll cost &amp; deposit penalties</h2>
       <p class="sub">Hiring? The employer pays half of FICA: 6.2% Social Security (up to the 2026 wage base of $184,500 per employee) + 1.45% Medicare. FUTA and state unemployment are extra. Depositing late costs 2%–15% — and withheld employee tax can become the owner's personal debt.</p>
       <label for="wages">Annual wages per employee ($)</label><input id="wages" type="number" value="45000" min="0">
@@ -182,7 +235,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <div class="rows" id="payrollOut"></div>
     </section>
 
-    <section class="card" id="checklist">
+    <section class="card" id="checklist" data-area="checklist">
       <h2>✅ Accountant readiness checklist</h2>
       <p class="sub">Chasing client documents is the #1 bottleneck for accounting firms (64%, Financial Cents 2025). Arrive ready: check off what you have, see your readiness score, export the package.</p>
       <div id="checklistOut"></div>
@@ -190,22 +243,29 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       <button id="printBtn">Print</button>
     </section>
 
-    <section class="card" id="accountant">
+    <section class="card" id="accountant" data-area="owner-only">
       <h2>🤝 Accountant area — invite only</h2>
       <p class="sub">The heart of CINF CODE: the CPA/bookkeeper never gets in on their own. The owner sends an invite, chooses what to share, and can revoke it anytime.</p>
       <label for="acctEmail">Accountant email</label><input id="acctEmail" type="email" placeholder="cpa@example.com">
       <label for="acctRole">Role</label>
       <select id="acctRole"><option>CPA</option><option>Bookkeeper</option><option>Enrolled Agent</option><option>Tax preparer</option></select>
-      <label class="check" for="shareBooks"><input type="checkbox" id="shareBooks" checked> Share books (income &amp; expenses)</label>
-      <label class="check" for="shareTax"><input type="checkbox" id="shareTax" checked> Share tax estimates &amp; quarterly plan</label>
-      <label class="check" for="shareSales"><input type="checkbox" id="shareSales"> Share sales-tax / nexus data</label>
+      <label>What the accountant may see (scope)</label>
+      <label class="check" for="shareBooks"><input type="checkbox" id="shareBooks" checked> Books (dashboard, expense vault, deductions, contractors)</label>
+      <label class="check" for="shareTax"><input type="checkbox" id="shareTax" checked> Tax estimates &amp; quarterly plan</label>
+      <label class="check" for="shareSales"><input type="checkbox" id="shareSales"> Sales tax &amp; nexus</label>
+      <label class="check" for="sharePayroll"><input type="checkbox" id="sharePayroll"> Payroll</label>
+      <label class="check" for="shareChecklist"><input type="checkbox" id="shareChecklist" checked> Readiness checklist</label>
+      <label class="check" for="shareAudit"><input type="checkbox" id="shareAudit" checked> Audit trail</label>
+      <label for="periodFrom">Invited period — from</label><input id="periodFrom" type="date" value="2026-01-01">
+      <label for="periodTo">Invited period — to</label><input id="periodTo" type="date" value="2026-12-31">
+      <p class="small">Outside this scope and period, the accountant screen shows nothing — try it with the “acting as” switch above. The owner's personal finances are never in this workspace at all: there is no area for them, by design.</p>
       <button class="gold" id="inviteBtn">Create invite link</button>
       <button class="danger" id="revokeBtn" style="display:none">Revoke invite</button>
       <div class="invite-box" id="inviteBox"></div>
       <p class="small">Demo only: the invite is generated and stored locally in your browser, with a strong random code, a 7-day expiry and real revocation in this browser. Creating, revoking or letting an invite expire is written to the audit trail below. The real product needs accounts and encryption — that's exactly what we want to design with you.</p>
     </section>
 
-    <section class="card wide" id="audit">
+    <section class="card wide" id="audit" data-area="audit">
       <h2>🕵️ Audit trail — who changed what</h2>
       <p class="sub">Suggested by a reviewer on AI Lounge: the accountant must see everything needed to close the period, <b>with an audit trail of who changed what</b> — and never the owner's personal finances or other clients' data. Every expense, mileage/settings change, contractor, nexus state, checklist item and invite action is recorded here with before/after values, visible to both sides. Entries are hash-chained: editing or deleting a past entry breaks the chain.</p>
       <div class="audit-filters">
@@ -225,6 +285,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
             <option value="nexus">Nexus states</option>
             <option value="checklist">Readiness checklist</option>
             <option value="invite">Accountant invite</option>
+            <option value="security">Security (vault, 2FA, backup)</option>
             <option value="export">Exports</option>
           </select></div>
         <div><label for="auditPeriod">Period</label>
@@ -237,7 +298,77 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
       </div>
       <button class="gold" id="exportAuditBtn">Export audit trail (CSV)</button>
       <div id="auditOut"></div>
-      <p class="small">Honest limits: this demo log lives in your browser (localStorage, last 500 entries). The hash chain makes tampering <i>detectable</i> here, but anyone with the device could rewrite the whole chain — it is not cryptographic proof. The real product needs a server-side, append-only log tied to real owner/accountant accounts, scoped to exactly what the owner shared.</p>
+      <p class="small">Honest limits: this demo log lives inside your encrypted vault (last 500 entries; in visit mode it is memory-only). The hash chain makes tampering <i>detectable</i> here, but anyone with the device and the password could rewrite the whole chain — it is not cryptographic proof. The real product needs a server-side, append-only log tied to real owner/accountant accounts, scoped to exactly what the owner shared.</p>
+    </section>
+
+    <section class="card wide" id="security" data-area="owner-only">
+      <h2>🔐 Security — your finances, guarded</h2>
+      <p class="sub">Only you and the accountant you invite should ever see this. Here is what already protects the demo, and what the real launch adds.</p>
+      <div id="securityStatus"></div>
+
+      <h3>Encrypted vault</h3>
+      <p class="small">Your workspace is sealed with <b>AES-GCM-256</b>; the key comes from your password via <b>PBKDF2-HMAC-SHA256, 600,000 iterations</b>, random salt, fresh IV on every save. Browser storage holds only ciphertext — a wrong password, or one flipped character in storage, opens nothing.</p>
+      <label for="autoLockMinutes">Auto-lock after inactivity</label>
+      <select id="autoLockMinutes">
+        <option value="1">1 minute</option>
+        <option value="5" selected>5 minutes</option>
+        <option value="15">15 minutes</option>
+        <option value="30">30 minutes</option>
+      </select>
+      <button id="lockNowBtn">Lock now</button>
+      <label for="currentPassword">Current password (to change it)</label>
+      <input id="currentPassword" type="password" autocomplete="current-password">
+      <label for="newPassword">New password</label>
+      <input id="newPassword" type="password" autocomplete="new-password">
+      <button id="changePasswordBtn">Change vault password</button>
+
+      <h3>Two-step verification (authenticator app)</h3>
+      <p class="small" id="totpStatus"></p>
+      <button class="gold" id="totpEnableBtn">Set up two-step verification</button>
+      <div id="totpSetup" hidden>
+        <div class="secret-box" id="totpSecretBox"></div>
+        <label for="totpConfirmCode">Enter the 6-digit code from your authenticator app</label>
+        <input id="totpConfirmCode" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
+        <button class="gold" id="totpConfirmBtn">Confirm and turn on</button>
+      </div>
+      <div id="totpDisableWrap" hidden>
+        <label for="totpDisableCode">Code from your authenticator app (to turn it off)</label>
+        <input id="totpDisableCode" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code">
+        <button class="danger" id="totpDisableBtn">Turn off two-step verification</button>
+      </div>
+      <p class="small">Honest limit: in this local demo the secret lives inside your encrypted vault and the code gates the screen after the password decrypts. In the real product, the server verifies the code before any session exists — a stolen password alone gets an attacker nothing.</p>
+
+      <h3>Encrypted backup</h3>
+      <p class="small">Export the whole workspace as ciphertext under a backup password, keep the file somewhere safe, import it back anytime. The file alone reveals nothing.</p>
+      <label for="backupPassword">Backup password</label>
+      <input id="backupPassword" type="password" autocomplete="new-password">
+      <button class="gold" id="exportBackupBtn">Export encrypted backup</button>
+      <label for="importBackupFile">Import backup file</label>
+      <input id="importBackupFile" type="file" accept=".json,application/json">
+      <button id="importBackupBtn">Import backup</button>
+      <p class="small" id="securityMessage" role="status"></p>
+    </section>
+
+    <section class="card wide" id="architecture">
+      <h2>🏗️ How the real launch will be guarded</h2>
+      <p class="sub">The demo proves the shape at zero cost. The launch keeps the same promise — only owner and invited accountant see the finances — with real accounts and end-to-end encryption:</p>
+      <div class="diagram">
+        <div class="node"><b>🏪 Owner device</b>Password + two-step code unlock the owner's key. Data is encrypted <i>before</i> it leaves the device.</div>
+        <div class="arrow">⇄</div>
+        <div class="node"><b>🗄️ Server</b>Stores only ciphertext it cannot read, plus the append-only audit log. A server breach leaks scrambled bytes, not books.</div>
+        <div class="arrow">⇄</div>
+        <div class="node"><b>🤝 Accountant device</b>Joins only by invite, inside the scope and period the owner set. Access expires and is revocable; every change is signed into the audit trail.</div>
+      </div>
+      <table>
+        <tr><th>Protection</th><th>This demo (free, today)</th><th>Real launch</th></tr>
+        <tr><td>Encryption</td><td>AES-GCM vault in your browser; storage holds only ciphertext</td><td>End-to-end: keys only on owner/accountant devices; server never sees plaintext</td></tr>
+        <tr><td>Login</td><td>Vault password + optional authenticator code (TOTP)</td><td>Real accounts, password + server-verified two-step verification</td></tr>
+        <tr><td>Accountant access</td><td>Invite code with scope, period, 7-day expiry, revocation</td><td>Same, enforced by the server on every request</td></tr>
+        <tr><td>Audit trail</td><td>Hash-chained log inside the vault; tampering shows</td><td>Server-side append-only log; entries cannot be edited or deleted</td></tr>
+        <tr><td>Backup</td><td>Encrypted export/import file under your password</td><td>Encrypted backups + recovery designed with owners, never plaintext</td></tr>
+        <tr><td>Sync</td><td>One browser</td><td>Owner and accountant in sync, each seeing only the shared scope</td></tr>
+      </table>
+      <p class="small">What never changes: the owner's personal finances and other clients' data are never in the workspace, the accountant never gets in without an invite, and the owner can revoke access at any moment. Security questions and design help are welcome on GitHub — this is built in the open.</p>
     </section>
   </div>
 
@@ -259,6 +390,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
 </footer>
 <script src="tax.js"></script>
 <script src="audit.js"></script>
+<script src="security.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var money = function (n) { return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); };
@@ -270,7 +402,10 @@ function row(label, value, cls) { return '<div class="row ' + (cls||'') + '"><sp
 function load(key, fallback) {
   try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
 }
-function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+/* Legacy per-key plaintext saves are gone in v0.4: save() now re-seals
+   the whole workspace into the encrypted vault (a no-op in visit mode,
+   where nothing is persisted at all). */
+function save() { return persist(); }
 function download(filename, text) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'}));
@@ -279,50 +414,143 @@ function download(filename, text) {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
 }
 
-/* ---------- state (browser only) ---------- */
-var expenses = load('cinf-us-v2-expenses', [
-  { date: '2026-01-12', category: 'Supplies', amount: 2850, purpose: 'Flour, yeast and packaging', hasReceipt: true },
-  { date: '2026-02-03', category: 'Utilities', amount: 1240, purpose: 'Oven gas and electricity', hasReceipt: true },
-  { date: '2026-02-18', category: 'Repairs and maintenance', amount: 760, purpose: 'Mixer repair (cash)', hasReceipt: false }
-]);
-var contractors = load('cinf-us-v2-contractors', [
-  { name: 'Alex Rivera — web design', paid: 2400, hasW9: false },
-  { name: 'Sam Chen — photography', paid: 900, hasW9: true }
-]);
-var nexusEntries = load('cinf-us-v2-nexus', [
-  { code: 'FL', sales: 76000 }, { code: 'TX', sales: 400000 }
-]);
+/* ---------- state: visit mode (memory only) or encrypted vault ----------
+   Two ways in, like the project itself is built in the open:
+   - 👀 Explore: sample workspace, no password, nothing persisted.
+   - 🔐 Vault: the whole workspace sealed with AES-GCM under the owner's
+     password (security.js). Storage holds only ciphertext. */
+var VAULT_KEY = 'cinf-us-v4-vault';
+var LEGACY_KEYS = ['cinf-us-v2-expenses', 'cinf-us-v2-contractors', 'cinf-us-v2-nexus',
+  'cinf-us-v2-checklist', 'cinf-us-v3-audit', 'cinf-us-v3-acting-as', 'cinf-us-invite'];
 var CHECKLIST_ITEMS = [
   'Bank and credit-card statements', 'Receipts / expense log', 'Mileage log',
   'W-9s from contractors', '1099s received', 'Sales-tax filings',
   'Payroll reports', 'Prior-year tax return', 'Home-office measurements',
   'Estimated-tax payment receipts'
 ];
-var checklist = load('cinf-us-v2-checklist', CHECKLIST_ITEMS.map(function (label, i) {
-  return { label: label, done: i < 4 };
-}));
+var SETTINGS_IDS = ['biz', 'status', 'gross', 'expenses', 'w2', 'other',
+  'milesH1', 'milesH2', 'tolls', 'homeOffice', 'priorTax', 'priorAgi',
+  'withholding', 'reserved', 'weeks', 'wages', 'employees',
+  'state', 'saleAmt', 'depositAmt', 'depositDays',
+  'penTaxDue', 'penMonthsFile', 'penMonthsPay'];
+var SETTINGS_CHECKS = ['useAvg', 'depositNotice'];
+
+var mode = 'gate'; /* 'gate' | 'explore' | 'vault' */
+var vaultKey = null, vaultEnvelope = null, persistQueue = Promise.resolve();
+var expenses = [], contractors = [], nexusEntries = [], checklist = [];
+var auditLog = [], actingAs = 'owner', inviteState = null;
+var securityState = { totpEnabled: false, totpSecret: null, autoLockMinutes: 5 };
+
+function seedAudit() {
+  var seedBase = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  var log = [];
+  log = CinfAudit.append(log, { actor: 'system', action: 'seeded', entity: 'settings', summary: 'Demo workspace created with sample bakery data (demo seed)', at: seedBase });
+  log = CinfAudit.append(log, { actor: 'owner', action: 'added', entity: 'expense', summary: 'Expense added: Supplies — Flour, yeast and packaging (demo seed)', after: '$2,850.00', at: seedBase + 3600000 });
+  log = CinfAudit.append(log, { actor: 'owner', action: 'added', entity: 'contractor', summary: 'Contractor added: Alex Rivera — web design, no W-9 yet (demo seed)', after: '$2,400.00 paid', at: seedBase + 7200000 });
+  log = CinfAudit.append(log, { actor: 'owner', action: 'checked', entity: 'checklist', summary: 'Checklist: "Bank and credit-card statements" marked ready (demo seed)', before: 'missing', after: 'ready', at: seedBase + 10800000 });
+  return log;
+}
+function defaultState() {
+  return {
+    v: 4,
+    expenses: [
+      { date: '2026-01-12', category: 'Supplies', amount: 2850, purpose: 'Flour, yeast and packaging', hasReceipt: true },
+      { date: '2026-02-03', category: 'Utilities', amount: 1240, purpose: 'Oven gas and electricity', hasReceipt: true },
+      { date: '2026-02-18', category: 'Repairs and maintenance', amount: 760, purpose: 'Mixer repair (cash)', hasReceipt: false }
+    ],
+    contractors: [
+      { name: 'Alex Rivera — web design', paid: 2400, hasW9: false },
+      { name: 'Sam Chen — photography', paid: 900, hasW9: true }
+    ],
+    nexusEntries: [{ code: 'FL', sales: 76000 }, { code: 'TX', sales: 400000 }],
+    checklist: CHECKLIST_ITEMS.map(function (label, i) { return { label: label, done: i < 4 }; }),
+    auditLog: seedAudit(),
+    actingAs: 'owner',
+    invite: null,
+    settings: {},
+    security: { totpEnabled: false, totpSecret: null, autoLockMinutes: 5 }
+  };
+}
+/* Pre-v0.4 plaintext data, migrated into the vault on creation and then
+   deleted from storage — nothing readable is left behind. */
+function legacyState() {
+  var found = LEGACY_KEYS.some(function (k) {
+    try { return localStorage.getItem(k) !== null; } catch (e) { return false; }
+  });
+  if (!found) return null;
+  var state = defaultState();
+  state.expenses = load('cinf-us-v2-expenses', state.expenses);
+  state.contractors = load('cinf-us-v2-contractors', state.contractors);
+  state.nexusEntries = load('cinf-us-v2-nexus', state.nexusEntries);
+  state.checklist = load('cinf-us-v2-checklist', state.checklist);
+  var oldAudit = load('cinf-us-v3-audit', null);
+  if (Array.isArray(oldAudit)) state.auditLog = oldAudit;
+  state.actingAs = load('cinf-us-v3-acting-as', 'owner') === 'accountant' ? 'accountant' : 'owner';
+  state.invite = load('cinf-us-invite', null);
+  return state;
+}
+function collectSettings() {
+  var settings = {};
+  SETTINGS_IDS.forEach(function (id) { settings[id] = $(id).value; });
+  SETTINGS_CHECKS.forEach(function (id) { settings[id] = $(id).checked; });
+  return settings;
+}
+function collectState() {
+  return {
+    v: 4, expenses: expenses, contractors: contractors,
+    nexusEntries: nexusEntries, checklist: checklist, auditLog: auditLog,
+    actingAs: actingAs, invite: inviteState, settings: collectSettings(),
+    security: securityState
+  };
+}
+function applyState(data) {
+  var d = data && typeof data === 'object' ? data : defaultState();
+  expenses = Array.isArray(d.expenses) ? d.expenses : [];
+  contractors = Array.isArray(d.contractors) ? d.contractors : [];
+  nexusEntries = Array.isArray(d.nexusEntries) ? d.nexusEntries : [];
+  checklist = Array.isArray(d.checklist) && d.checklist.length ? d.checklist
+    : CHECKLIST_ITEMS.map(function (label) { return { label: label, done: false }; });
+  auditLog = Array.isArray(d.auditLog) ? d.auditLog : [];
+  actingAs = d.actingAs === 'accountant' ? 'accountant' : 'owner';
+  inviteState = d.invite || null;
+  securityState = d.security && typeof d.security === 'object' ? d.security
+    : { totpEnabled: false, totpSecret: null, autoLockMinutes: 5 };
+  var settings = d.settings || {};
+  SETTINGS_IDS.forEach(function (id) {
+    if (settings[id] != null) $(id).value = settings[id];
+  });
+  SETTINGS_CHECKS.forEach(function (id) {
+    if (settings[id] != null) $(id).checked = !!settings[id];
+  });
+  $('actingAs').value = actingAs;
+  $('autoLockMinutes').value = String(securityState.autoLockMinutes || 5);
+  resetSettingPrev();
+}
+/* Re-seal the workspace into the vault. Visit mode persists nothing. */
+function persist() {
+  if (mode !== 'vault' || !vaultKey || !vaultEnvelope) return Promise.resolve();
+  var snapshot = collectState();
+  persistQueue = persistQueue.then(function () {
+    return CinfSecurity.resealVault(vaultKey, vaultEnvelope, snapshot).then(function (env) {
+      vaultEnvelope = env;
+      try { localStorage.setItem(VAULT_KEY, JSON.stringify(env)); } catch (e) {}
+    });
+  }).catch(function () {});
+  return persistQueue;
+}
+var persistTimer = null;
+function schedulePersist() {
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(function () { persist(); }, 400);
+}
 
 /* ---------- audit trail: who changed what ---------- */
-var actingAs = load('cinf-us-v3-acting-as', 'owner');
-if (actingAs !== 'accountant') actingAs = 'owner';
-var auditLog = load('cinf-us-v3-audit', null);
-if (!Array.isArray(auditLog)) {
-  /* First visit: seed clearly-labeled demo entries matching the demo data
-     above, so the trail is not empty. Real actions append after these. */
-  var seedBase = Date.now() - 3 * 24 * 60 * 60 * 1000;
-  auditLog = [];
-  auditLog = CinfAudit.append(auditLog, { actor: 'system', action: 'seeded', entity: 'settings', summary: 'Demo workspace created with sample bakery data (demo seed)', at: seedBase });
-  auditLog = CinfAudit.append(auditLog, { actor: 'owner', action: 'added', entity: 'expense', summary: 'Expense added: Supplies — Flour, yeast and packaging (demo seed)', after: '$2,850.00', at: seedBase + 3600000 });
-  auditLog = CinfAudit.append(auditLog, { actor: 'owner', action: 'added', entity: 'contractor', summary: 'Contractor added: Alex Rivera — web design, no W-9 yet (demo seed)', after: '$2,400.00 paid', at: seedBase + 7200000 });
-  auditLog = CinfAudit.append(auditLog, { actor: 'owner', action: 'checked', entity: 'checklist', summary: 'Checklist: "Bank and credit-card statements" marked ready (demo seed)', before: 'missing', after: 'ready', at: seedBase + 10800000 });
-  save('cinf-us-v3-audit', auditLog);
-}
 function logAudit(action, entity, summary, before, after, actor) {
   auditLog = CinfAudit.append(auditLog, {
     actor: actor || actingAs, action: action, entity: entity,
     summary: summary, before: before, after: after
   });
-  save('cinf-us-v3-audit', auditLog);
+  persist();
   renderAudit();
 }
 function actorPill(actor) {
@@ -338,6 +566,18 @@ function renderAudit() {
   var entries = CinfAudit.filter(auditLog, {
     actor: $('auditActor').value, entity: $('auditEntity').value, from: from
   });
+  /* Accountant view is bounded by the invited period. */
+  var scopeNote = '';
+  if (actingAs === 'accountant' && CinfSecurity.inviteStatus(inviteState) === 'active') {
+    var beforeCount = entries.length;
+    entries = entries.filter(function (e) {
+      return CinfSecurity.inPeriod(inviteState, new Date(e.at).toISOString().slice(0, 10));
+    });
+    if (entries.length !== beforeCount) {
+      scopeNote = '<p class="small">Showing only entries inside the invited period (' +
+        esc(CinfSecurity.scopeSummary(inviteState)) + ').</p>';
+    }
+  }
   var chain = CinfAudit.verify(auditLog);
   var sum = CinfAudit.summarize(auditLog);
   var html = '<div class="rows">' +
@@ -347,7 +587,7 @@ function renderAudit() {
     row('Hash chain', chain.ok
       ? '<span class="pill ok">Intact ✓</span> ' + chain.checked + ' entries verified'
       : '<span class="pill bad">Broken ✗</span> first break at entry #' + chain.brokenAtSeq) +
-    '</div>';
+    '</div>' + scopeNote;
   if (!entries.length) {
     html += '<p class="small">No entries match these filters yet. Add an expense or toggle a checklist item and it will appear here.</p>';
   } else {
@@ -362,6 +602,32 @@ function renderAudit() {
       }).join('') + '</table></div>';
   }
   $('auditOut').innerHTML = html;
+}
+
+/* ---------- invite scope on screen ---------- */
+function applyScope() {
+  var banner = $('scopeBanner');
+  var cards = document.querySelectorAll('[data-area]');
+  if (actingAs !== 'accountant') {
+    cards.forEach(function (card) { card.hidden = false; });
+    banner.hidden = true;
+    return;
+  }
+  var status = CinfSecurity.inviteStatus(inviteState);
+  cards.forEach(function (card) {
+    var area = card.getAttribute('data-area');
+    card.hidden = !(area !== 'owner-only' && CinfSecurity.canSee(inviteState, area));
+  });
+  banner.hidden = false;
+  if (status === 'active') {
+    banner.innerHTML = '🤝 <b>Accountant view</b> — invite for ' + esc(inviteState.email) +
+      ' (' + esc(inviteState.role) + '). Scope: ' + esc(CinfSecurity.scopeSummary(inviteState)) +
+      '. Everything outside this scope and period is hidden; the owner\'s personal finances are never in this workspace.';
+  } else {
+    banner.innerHTML = '🤝 <b>Accountant view</b> — there is no active invite' +
+      (status === 'none' ? '' : ' (the last one was ' + status + ')') +
+      ', so the accountant sees nothing. Switch back to Owner and create an invite to share a scoped view.';
+  }
 }
 
 /* ---------- selects ---------- */
@@ -455,8 +721,16 @@ function renderVault() {
     row('Without receipt', s.missingReceiptCount + ' · ' + money(s.missingReceiptTotal)) +
     '</div>';
   if (s.missingReceiptCount) html += '<p class="small"><span class="pill warn">Missing receipts</span> Expenses over $75 generally need documentary evidence; a log entry alone may not survive an audit.</p>';
+  var visible = expenses.map(function (e, i) { return { e: e, i: i }; });
+  if (actingAs === 'accountant' && CinfSecurity.inviteStatus(inviteState) === 'active') {
+    visible = visible.filter(function (x) { return CinfSecurity.inPeriod(inviteState, x.e.date); });
+    if (visible.length !== expenses.length) {
+      html += '<p class="small">Accountant view: showing ' + visible.length + ' of ' + expenses.length +
+        ' expenses — only the invited period is visible.</p>';
+    }
+  }
   html += '<table><tr><th>Date</th><th>Category / purpose</th><th>Amount</th><th></th></tr>' +
-    expenses.map(function (e, i) {
+    visible.map(function (x) { var e = x.e, i = x.i;
       return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.category) + '<br><span class="small">' + esc(e.purpose) +
         (e.hasReceipt ? '' : ' · <b>no receipt</b>') + '</span></td><td><b>' + money(Math.max(0, parseFloat(e.amount) || 0)) +
         '</b></td><td><button class="small-btn" data-edit-expense="' + i + '">Edit</button> ' +
@@ -745,16 +1019,16 @@ function strongCode() {
   return hex.replace(/(.{6})(.{6})(.{6})(.{6})/, '$1-$2-$3-$4');
 }
 function renderInvite() {
-  var invite = load('cinf-us-invite', null);
+  var invite = inviteState;
   var box = $('inviteBox'), revoke = $('revokeBtn');
   if (!invite) { box.style.display = 'none'; revoke.style.display = 'none'; return; }
   box.style.display = 'block';
   var expired = invite.expiresAt && Date.now() > invite.expiresAt;
   if (expired && !invite.revoked && !invite.expiryLogged) {
     invite.expiryLogged = true;
-    save('cinf-us-invite', invite);
     logAudit('expired', 'invite', 'Invite expired for ' + invite.email + ' (' + invite.role + ')',
       'active', 'expired', 'system');
+    persist();
   }
   if (invite.revoked || expired) {
     box.innerHTML = '<b>Invite ' + (invite.revoked ? 'revoked' : 'expired') + '</b> for ' + esc(invite.email) +
@@ -765,9 +1039,10 @@ function renderInvite() {
   revoke.style.display = '';
   var link = location.origin + location.pathname + '#invite=' + invite.code;
   box.innerHTML = '<b>Invite active for ' + esc(invite.email) + '</b> (' + esc(invite.role) + ')<br>' +
-    'Shares: ' + esc((invite.shares || []).join(', ') || 'nothing yet') + ' · Business: ' + esc(invite.business) + '<br>' +
+    'Scope: ' + esc(CinfSecurity.scopeSummary(invite)) + ' · Business: ' + esc(invite.business) + '<br>' +
     esc(link) + '<br><span class="small">Expires ' + esc(new Date(invite.expiresAt).toLocaleDateString('en-US')) +
-    ' (7 days). Demo link stored only in this browser — revoke it anytime with the button above.</span>';
+    ' (7 days). Demo invite kept inside your ' + (mode === 'vault' ? 'encrypted vault' : 'visit session') +
+    ' — revoke it anytime with the button above. Flip “acting as” to Accountant to see exactly this scoped view.</span>';
 }
 $('inviteBtn').addEventListener('click', function () {
   var email = $('acctEmail').value.trim();
@@ -776,35 +1051,45 @@ $('inviteBtn').addEventListener('click', function () {
     box.textContent = 'Enter your accountant\'s email first — the invite goes only to them.';
     return;
   }
-  var shares = [];
-  if ($('shareBooks').checked) shares.push('books');
-  if ($('shareTax').checked) shares.push('tax estimates');
-  if ($('shareSales').checked) shares.push('sales tax');
-  save('cinf-us-invite', {
-    email: email, role: $('acctRole').value, shares: shares,
+  var areas = [];
+  if ($('shareBooks').checked) areas.push('books');
+  if ($('shareTax').checked) areas.push('tax');
+  if ($('shareSales').checked) areas.push('sales');
+  if ($('sharePayroll').checked) areas.push('payroll');
+  if ($('shareChecklist').checked) areas.push('checklist');
+  if ($('shareAudit').checked) areas.push('audit');
+  inviteState = {
+    email: email, role: $('acctRole').value, areas: areas,
+    periodFrom: $('periodFrom').value || null,
+    periodTo: $('periodTo').value || null,
     business: $('biz').value, code: strongCode(),
     createdAt: Date.now(), expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, revoked: false
-  });
-  logAudit('created', 'invite', 'Invite created for ' + email + ' (' + $('acctRole').value +
-    '), shares: ' + (shares.join(', ') || 'nothing yet') + ', expires in 7 days', null, 'active');
+  };
+  logAudit('created', 'invite', 'Invite created for ' + email + ' (' + inviteState.role +
+    '), scope: ' + CinfSecurity.scopeSummary(inviteState) + ', expires in 7 days', null, 'active');
+  persist();
   renderInvite();
+  applyScope();
 });
 $('revokeBtn').addEventListener('click', function () {
-  var invite = load('cinf-us-invite', null);
-  if (invite && !invite.revoked) {
-    invite.revoked = true; save('cinf-us-invite', invite);
-    logAudit('revoked', 'invite', 'Invite revoked for ' + invite.email + ' (' + invite.role + ')',
+  if (inviteState && !inviteState.revoked) {
+    inviteState.revoked = true;
+    logAudit('revoked', 'invite', 'Invite revoked for ' + inviteState.email + ' (' + inviteState.role + ')',
       'active', 'revoked');
+    persist();
   }
   renderInvite();
+  applyScope();
 });
 
 /* ---------- audit: acting-as switch, filters, export, settings ---------- */
-$('actingAs').value = actingAs;
 $('actingAs').addEventListener('change', function () {
   actingAs = $('actingAs').value === 'accountant' ? 'accountant' : 'owner';
-  save('cinf-us-v3-acting-as', actingAs);
   logAudit('switched', 'settings', 'Now acting as ' + actingAs + ' (demo switch)', null, actingAs);
+  persist();
+  applyScope();
+  renderVault();
+  renderAudit();
 });
 ['auditActor', 'auditEntity', 'auditPeriod'].forEach(function (id) {
   $(id).addEventListener('change', renderAudit);
@@ -834,18 +1119,290 @@ var SETTING_LABELS = {
   weeks: 'Weeks until next payment', wages: 'Annual wages per employee',
   employees: 'Employees'
 };
+var settingPrev = {};
+function resetSettingPrev() {
+  Object.keys(SETTING_LABELS).forEach(function (id) { settingPrev[id] = $(id).value; });
+}
 Object.keys(SETTING_LABELS).forEach(function (id) {
   var el = $(id);
-  var prev = el.value;
   el.addEventListener('change', function () {
-    if (el.value === prev) return;
-    logAudit('changed', 'settings', SETTING_LABELS[id] + ' changed', prev, el.value);
-    prev = el.value;
+    if (mode === 'gate' || el.value === settingPrev[id]) return;
+    logAudit('changed', 'settings', SETTING_LABELS[id] + ' changed', settingPrev[id], el.value);
+    settingPrev[id] = el.value;
+    persist();
+  });
+});
+/* Any settings typing re-seals the vault (debounced); visit mode saves nothing. */
+SETTINGS_IDS.concat(SETTINGS_CHECKS).forEach(function (id) {
+  $(id).addEventListener('input', schedulePersist);
+  $(id).addEventListener('change', schedulePersist);
+});
+
+/* ---------- gate: explore (no password) or encrypted vault ---------- */
+function gateError(msg) { $('gateError').textContent = msg || ''; }
+function enterApp(nextMode) {
+  mode = nextMode;
+  $('gate').hidden = true;
+  $('appMain').hidden = false;
+  var pill = $('modePill');
+  if (mode === 'vault') {
+    pill.textContent = '🔐 Encrypted vault — saved only as ciphertext';
+    pill.className = 'mode-pill';
+    $('lockBtn').textContent = 'Lock vault';
+  } else {
+    pill.textContent = '👀 Visit mode — sample data, nothing saved';
+    pill.className = 'mode-pill visit';
+    $('lockBtn').textContent = 'Exit visit mode';
+  }
+  renderAll();
+  renderInvite();
+  renderSecurity();
+  applyScope();
+  resetAutoLock();
+  window.scrollTo(0, 0);
+}
+$('exploreBtn').addEventListener('click', function () {
+  applyState(defaultState());
+  enterApp('explore');
+});
+$('newVaultPassword').addEventListener('input', function () {
+  var s = CinfSecurity.passwordStrength($('newVaultPassword').value);
+  $('passwordStrength').textContent = $('newVaultPassword').value
+    ? 'Password strength: ' + s.label + (s.acceptable ? '' : ' — use at least 8 characters.')
+    : '';
+});
+$('createVaultBtn').addEventListener('click', function () {
+  var pw = $('newVaultPassword').value;
+  if (!CinfSecurity.passwordStrength(pw).acceptable) {
+    gateError('Choose a password with at least 8 characters.'); return;
+  }
+  if (pw !== $('newVaultPassword2').value) {
+    gateError('The two passwords do not match.'); return;
+  }
+  gateError('Sealing your vault…');
+  var migrated = legacyState();
+  var data = migrated || defaultState();
+  CinfSecurity.createVault(pw, data).then(function (created) {
+    vaultKey = created.key;
+    vaultEnvelope = created.envelope;
+    try { localStorage.setItem(VAULT_KEY, JSON.stringify(vaultEnvelope)); } catch (e) {}
+    LEGACY_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    applyState(data);
+    mode = 'vault';
+    logAudit('created', 'security', migrated
+      ? 'Encrypted vault created; previous plaintext demo data migrated in and deleted from storage'
+      : 'Encrypted vault created (AES-GCM, PBKDF2 600k)', null, 'sealed', 'system');
+    return persist();
+  }).then(function () {
+    gateError('');
+    enterApp('vault');
+  }).catch(function () {
+    gateError('Could not create the vault in this browser. WebCrypto needs a secure context (https or localhost).');
+  });
+});
+var pendingUnlock = null;
+$('unlockVaultBtn').addEventListener('click', function () {
+  var pw = $('unlockPassword').value;
+  if (!pw) { gateError('Enter your vault password.'); return; }
+  gateError('Unlocking…');
+  var envelope = load(VAULT_KEY, null);
+  CinfSecurity.unlockVault(pw, envelope).then(function (unlocked) {
+    var sec = unlocked.data && unlocked.data.security;
+    if (sec && sec.totpEnabled && sec.totpSecret) {
+      pendingUnlock = unlocked;
+      $('unlockTotpWrap').hidden = false;
+      if (!$('unlockTotp').value.trim()) {
+        gateError('Password accepted. Now enter the 6-digit code from your authenticator app.');
+        $('unlockTotp').focus();
+        return null;
+      }
+      return CinfSecurity.verifyTotp(sec.totpSecret, $('unlockTotp').value).then(function (okCode) {
+        if (!okCode) { gateError('That two-step code is not right. Check the authenticator app and try again.'); return null; }
+        return unlocked;
+      });
+    }
+    return unlocked;
+  }).then(function (unlocked) {
+    if (!unlocked) return;
+    vaultKey = unlocked.key;
+    vaultEnvelope = load(VAULT_KEY, null);
+    applyState(unlocked.data);
+    mode = 'vault';
+    logAudit('unlocked', 'security', 'Vault unlocked' +
+      (securityState.totpEnabled ? ' with password + two-step code' : ' with password'),
+      'locked', 'unlocked', 'system');
+    return persist();
+  }).then(function () {
+    if (mode !== 'vault') return;
+    gateError('');
+    enterApp('vault');
+  }).catch(function (err) {
+    gateError(err && err.message === 'not-a-vault'
+      ? 'No vault found in this browser.'
+      : 'Wrong password — the vault stays sealed. Nothing readable was stored.');
+  });
+});
+$('unlockPassword').addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter') $('unlockVaultBtn').click();
+});
+$('unlockTotp').addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter') $('unlockVaultBtn').click();
+});
+
+/* ---------- lock / auto-lock ---------- */
+var autoLockTimer = null;
+function resetAutoLock() {
+  if (autoLockTimer) clearTimeout(autoLockTimer);
+  if (mode !== 'vault') return;
+  var minutes = parseInt(securityState.autoLockMinutes, 10) || 5;
+  autoLockTimer = setTimeout(function () { lockNow('auto-lock after ' + minutes + ' min idle'); },
+    minutes * 60 * 1000);
+}
+['pointerdown', 'keydown', 'input'].forEach(function (evName) {
+  document.addEventListener(evName, function () { if (mode === 'vault') resetAutoLock(); }, true);
+});
+function lockNow(reason) {
+  if (mode === 'explore') { location.reload(); return; }
+  if (mode !== 'vault') return;
+  logAudit('locked', 'security', 'Vault locked (' + reason + ')', 'unlocked', 'locked', 'system');
+  persist().then(function () { location.reload(); });
+}
+$('lockBtn').addEventListener('click', function () { lockNow('owner pressed lock'); });
+$('lockNowBtn').addEventListener('click', function () { lockNow('owner pressed lock'); });
+$('autoLockMinutes').addEventListener('change', function () {
+  securityState.autoLockMinutes = parseInt($('autoLockMinutes').value, 10) || 5;
+  logAudit('changed', 'security', 'Auto-lock set to ' + securityState.autoLockMinutes + ' minutes',
+    null, securityState.autoLockMinutes + ' min');
+  persist();
+  resetAutoLock();
+});
+
+/* ---------- security card: status, password change, 2FA, backup ---------- */
+function securityMessage(msg) { $('securityMessage').textContent = msg || ''; }
+function renderSecurity() {
+  var status = $('securityStatus');
+  if (mode === 'vault') {
+    status.innerHTML = '<p><span class="pill ok">🔐 Vault active</span> This workspace is stored only as ' +
+      'ciphertext (AES-GCM-256, PBKDF2 600,000 iterations). Auto-lock: ' +
+      esc(securityState.autoLockMinutes || 5) + ' min. Two-step verification: ' +
+      (securityState.totpEnabled ? '<b>on</b>' : 'off') + '.</p>';
+  } else {
+    status.innerHTML = '<p><span class="pill warn">👀 Visit mode</span> Sample data in memory only — ' +
+      'nothing is saved. To use this for real, exit visit mode and create your encrypted vault; ' +
+      'then everything below protects your actual workspace.</p>';
+  }
+  $('totpStatus').textContent = securityState.totpEnabled
+    ? 'Two-step verification is ON: unlocking asks for your password and a 6-digit authenticator code.'
+    : 'Two-step verification is off. Turn it on so a stolen password alone cannot open the vault.';
+  $('totpEnableBtn').hidden = !!securityState.totpEnabled;
+  $('totpDisableWrap').hidden = !securityState.totpEnabled;
+  if (securityState.totpEnabled) $('totpSetup').hidden = true;
+}
+$('changePasswordBtn').addEventListener('click', function () {
+  if (mode !== 'vault') { securityMessage('Create your vault first — visit mode has no password to change.'); return; }
+  var current = $('currentPassword').value, next = $('newPassword').value;
+  if (!CinfSecurity.passwordStrength(next).acceptable) {
+    securityMessage('New password needs at least 8 characters.'); return;
+  }
+  securityMessage('Checking current password…');
+  CinfSecurity.unlockVault(current, vaultEnvelope).then(function () {
+    return CinfSecurity.createVault(next, collectState());
+  }).then(function (created) {
+    vaultKey = created.key;
+    vaultEnvelope = created.envelope;
+    try { localStorage.setItem(VAULT_KEY, JSON.stringify(vaultEnvelope)); } catch (e) {}
+    $('currentPassword').value = ''; $('newPassword').value = '';
+    logAudit('changed', 'security', 'Vault password changed (fresh salt, re-sealed)', null, 're-sealed');
+    return persist();
+  }).then(function () {
+    securityMessage('Password changed. The old password no longer opens this vault.');
+  }).catch(function () {
+    securityMessage('Current password is wrong — nothing was changed.');
+  });
+});
+var pendingTotpSecret = null;
+$('totpEnableBtn').addEventListener('click', function () {
+  if (mode !== 'vault') { securityMessage('Create your vault first — two-step verification guards the vault.'); return; }
+  pendingTotpSecret = CinfSecurity.generateTotpSecret();
+  var account = ($('biz').value || 'owner').trim() || 'owner';
+  $('totpSecretBox').innerHTML = 'Add this secret to your authenticator app (Google Authenticator, Authy, 1Password…):<br><b>' +
+    esc(pendingTotpSecret) + '</b><br><span class="small">Or open this link on the phone with the app: ' +
+    esc(CinfSecurity.otpauthUrl(pendingTotpSecret, account)) + '</span>';
+  $('totpSetup').hidden = false;
+  $('totpConfirmCode').focus();
+});
+$('totpConfirmBtn').addEventListener('click', function () {
+  if (!pendingTotpSecret) { securityMessage('Start the setup first.'); return; }
+  CinfSecurity.verifyTotp(pendingTotpSecret, $('totpConfirmCode').value).then(function (okCode) {
+    if (!okCode) { securityMessage('That code does not match the secret. Check the app and try again.'); return; }
+    securityState.totpSecret = pendingTotpSecret;
+    securityState.totpEnabled = true;
+    pendingTotpSecret = null;
+    $('totpConfirmCode').value = '';
+    logAudit('enabled', 'security', 'Two-step verification turned on (TOTP)', 'off', 'on');
+    persist();
+    renderSecurity();
+    securityMessage('Two-step verification is on. Next unlock will ask for the code.');
+  });
+});
+$('totpDisableBtn').addEventListener('click', function () {
+  CinfSecurity.verifyTotp(securityState.totpSecret, $('totpDisableCode').value).then(function (okCode) {
+    if (!okCode) { securityMessage('That code is not right — two-step verification stays on.'); return; }
+    securityState.totpEnabled = false;
+    securityState.totpSecret = null;
+    $('totpDisableCode').value = '';
+    logAudit('disabled', 'security', 'Two-step verification turned off (code verified)', 'on', 'off');
+    persist();
+    renderSecurity();
+    securityMessage('Two-step verification is off.');
+  });
+});
+$('exportBackupBtn').addEventListener('click', function () {
+  var pw = $('backupPassword').value;
+  if (!CinfSecurity.passwordStrength(pw).acceptable) {
+    securityMessage('Backup password needs at least 8 characters.'); return;
+  }
+  CinfSecurity.exportBackup(pw, collectState()).then(function (text) {
+    download('cinf-code-us-backup.json', text);
+    logAudit('exported', 'security', 'Encrypted backup exported', null, null);
+    securityMessage('Encrypted backup downloaded. It opens only with that backup password.');
+  }).catch(function () { securityMessage('Backup export failed in this browser.'); });
+});
+$('importBackupBtn').addEventListener('click', function () {
+  var file = $('importBackupFile').files && $('importBackupFile').files[0];
+  var pw = $('backupPassword').value;
+  if (!file) { securityMessage('Choose the backup file first.'); return; }
+  if (!pw) { securityMessage('Enter the backup password.'); return; }
+  file.text().then(function (text) {
+    return CinfSecurity.importBackup(pw, text);
+  }).then(function (data) {
+    applyState(data);
+    logAudit('imported', 'security', 'Encrypted backup imported' +
+      (mode === 'vault' ? ' into this vault' : ' into visit mode (not saved)'), null, null);
+    return persist();
+  }).then(function () {
+    renderAll(); renderInvite(); renderSecurity(); applyScope();
+    securityMessage(mode === 'vault'
+      ? 'Backup imported and sealed into your vault.'
+      : 'Backup imported into visit mode — create a vault to keep it.');
+  }).catch(function (err) {
+    securityMessage(err && err.message === 'not-a-backup'
+      ? 'That file is not a CINF CODE US backup.'
+      : 'Wrong backup password — nothing was imported.');
   });
 });
 
-renderAll();
-renderInvite();
+/* ---------- boot: two paths in ---------- */
+(function boot() {
+  var envelope = load(VAULT_KEY, null);
+  if (envelope && envelope.kind === 'cinf-code-us-vault') {
+    $('vaultPathTitle').textContent = 'Unlock your encrypted vault';
+    $('vaultPathSub').innerHTML = 'Welcome back. Your workspace is sealed in this browser — ' +
+      'only your password (and two-step code, if on) opens it. Just looking? Explore the demo instead; it never touches your vault.';
+    $('createVaultForm').hidden = true;
+    $('unlockVaultForm').hidden = false;
+  }
+})();
 </script>
 </body>
 </html>

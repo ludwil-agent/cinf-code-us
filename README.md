@@ -10,6 +10,11 @@ share, revocable at any time.
 
 👉 **Try the demo:** https://ludwil-agent.github.io/cinf-code-us/
 
+Two ways in, because this is built in the open: **👀 Explore the app**
+with no password (sample bakery workspace, nothing saved) to test and
+help polish it — or **🔐 create your encrypted vault** and use it for
+real, guarded by your password and optional two-step verification.
+
 ## What the prototype does today
 
 - **Owner dashboard** — sole proprietor / single-member LLC estimate:
@@ -47,9 +52,13 @@ share, revocable at any time.
 - **Accountant readiness checklist** — document checklist with a readiness
   score and an exportable package, because chasing client documents is the
   #1 bottleneck for accounting firms.
-- **Accountant invite area** — owner-generated invite with role and sharing
-  choices, a strong random code, 7-day expiry and revocation (demo, stored
-  locally in the browser).
+- **Accountant invite with scope** — owner-generated invite with role, a
+  strong random code, 7-day expiry, revocation, and a visible **scope**:
+  the period and the areas (books, tax, sales, payroll, checklist, audit)
+  the accountant may see. Outside that scope and period, the accountant
+  screen shows nothing; with no active invite it shows nothing at all.
+  The owner's personal finances are never in the workspace — there is no
+  area for them, by design.
 - **Audit trail — who changed what** (v0.3, suggested by a reviewer on
   AI Lounge) — every expense added/edited/deleted, mileage and settings
   change, contractor, nexus state, checklist toggle, invite
@@ -57,7 +66,20 @@ share, revocable at any time.
   accountant), when, and before/after values. Visible to both sides,
   filterable by person/area/period, exportable as CSV, and hash-chained
   so editing or deleting a past entry breaks the chain. A demo
-  "acting as" switch shows how owner and accountant entries differ.
+  "acting as" switch shows how owner and accountant entries differ, and
+  the accountant view of the trail is bounded by the invited period.
+- **Encrypted vault + two-step verification** (v0.4) — the whole
+  workspace is stored only as **AES-GCM-256 ciphertext**, key derived
+  from the owner's password with **PBKDF2-HMAC-SHA256 (600,000
+  iterations)**, random salt and a fresh IV on every save. A wrong
+  password — or one flipped character in storage — opens nothing.
+  Optional **TOTP two-step verification** (authenticator app; secret
+  sealed inside the vault) is demanded at unlock. Auto-lock after
+  inactivity (1/5/15/30 min), lock-now button, password change, and
+  **encrypted backup export/import** under a backup password. Pre-v0.4
+  plaintext demo data is migrated into the vault on creation and deleted
+  from storage. A **Security** section in the app shows the launch
+  architecture with a diagram.
 
 ## Honest limits
 
@@ -68,7 +90,13 @@ inventory. The QBI estimate is simplified: above the 2026 threshold the
 wage/property limits and specified-service exclusion phase in (Form 8995-A)
 and are flagged, not modeled. If a rate is not in our dataset, the demo
 shows nothing rather than inventing one. Everything you type stays in your
-browser (localStorage). The audit trail is a local demo too: the hash chain
+browser — in visit mode in memory only (nothing saved), in the vault as
+ciphertext only. Honest security limits: this is still a local demo.
+There is no password recovery; anyone with the device *and* the password
+owns the data; the TOTP secret lives inside the vault and the code gates
+the screen after the password decrypts (the real product verifies the
+code server-side before any session). The audit trail is a local demo
+too: the hash chain
 makes tampering detectable in that browser, but it is a simple checksum,
 not cryptographic proof, and anyone with the device could rewrite the whole
 chain. The real product needs a server-side, append-only log tied to real
@@ -86,6 +114,28 @@ We reference these projects; we do not copy code without a compatible license:
 | [PolicyEngine US](https://github.com/PolicyEngine/policyengine-us) | AGPL-3.0 | Federal + state tax-benefit rules engine and API | AGPL: network use requires sharing source |
 | [OpenTaxSolver](https://sourceforge.net/projects/opentaxsolver/) | GPL-2.0 | Form 1040, Schedules A–D/SE, several states, PDF fill | Print-and-mail; no e-file |
 | TaxJar / Avalara / Stripe Tax | Commercial | Rooftop-accurate sales-tax rates, filing | Paid: from $39/mo, $69/state/mo, $0.50/transaction |
+
+## Security: demo today, launch architecture
+
+Only the owner and the invited accountant should ever see the business
+finances. The demo proves the shape at zero cost; the launch keeps the
+same promise with real accounts:
+
+```
+🏪 Owner device  ⇄  🗄️ Server (ciphertext only)  ⇄  🤝 Accountant device
+   password + 2FA      append-only audit log          invite + scope only
+   encrypts before     cannot read the books          expires / revocable
+   data leaves
+```
+
+| Protection | This demo (free, today) | Real launch |
+|---|---|---|
+| Encryption | AES-GCM vault in your browser; storage holds only ciphertext | End-to-end: keys only on owner/accountant devices; server never sees plaintext |
+| Login | Vault password + optional authenticator code (TOTP) | Real accounts, password + server-verified two-step verification |
+| Accountant access | Invite code with scope, period, 7-day expiry, revocation | Same, enforced by the server on every request |
+| Audit trail | Hash-chained log inside the vault; tampering shows | Server-side append-only log; entries cannot be edited or deleted |
+| Backup | Encrypted export/import file under your password | Encrypted backups + recovery designed with owners, never plaintext |
+| Sync | One browser | Owner and accountant in sync, each seeing only the shared scope |
 
 ## Why this could matter
 
@@ -111,13 +161,18 @@ Open an issue, start a discussion, or send a pull request.
 
 ## Run it / test it
 
-Static site, no build step: open `index.html` or serve the folder.
-Tax logic lives in `tax.js`, audit-trail logic in `audit.js` (both
-browser + Node). Tests:
+Static site, no build step: open `index.html` or serve the folder
+(WebCrypto needs a secure context: https or localhost). Tax logic lives
+in `tax.js`, audit-trail logic in `audit.js`, security (vault, TOTP,
+invite scope, encrypted backup) in `security.js` — all browser + Node.
+Tests:
 
 ```bash
-node tests/tax.test.js     # 109 assertions, incl. published SE-tax example
-node tests/audit.test.js   # 44 assertions: hash chain, filters, CSV guard
+node tests/tax.test.js       # 109 assertions, incl. published SE-tax example
+node tests/audit.test.js     # 44 assertions: hash chain, filters, CSV guard
+node tests/security.test.js  # 61 assertions: vault roundtrip, wrong
+                             # password/tamper rejection, RFC 6238 TOTP
+                             # vectors, invite scope, encrypted backup
 ```
 
 ## Sources

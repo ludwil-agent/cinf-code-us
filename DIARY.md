@@ -83,3 +83,47 @@
   All passing.
 - Next: tell David on AI Lounge; ask what the trail should show first;
   real accounts/encryption; choose the real engine.
+
+## 2026-12-26 — v0.4: security, with the door still open
+
+- Owner asked how the app stays guarded so only the client and their
+  accountant ever see the finances — and then insisted it stay open for
+  people to poke at and help polish, like JustUsTwo: an explore path
+  with no password, and the vault path for real use. Both shipped.
+- Entry gate with two paths: **👀 Explore the app** (sample bakery
+  workspace, no password, memory-only, nothing persisted) and
+  **🔐 Create/unlock your encrypted vault**.
+- New `security.js` (browser + Node): whole workspace sealed with
+  AES-GCM-256, key from the owner's password via PBKDF2-HMAC-SHA256
+  (600,000 iterations, random salt, fresh IV every save); storage holds
+  only ciphertext; wrong password or tampered storage opens nothing.
+  Pre-v0.4 plaintext keys migrate into the vault on creation and are
+  deleted. Auto-lock after inactivity (1/5/15/30 min), lock-now,
+  password change with fresh salt.
+- Two-step verification (TOTP, RFC 6238): secret generated on device,
+  sealed inside the vault, setup confirmed with a real code, demanded
+  at unlock. Honest limit declared: in the local demo the code gates
+  the screen after the password decrypts; the real product verifies
+  server-side before any session.
+- Invite scope made visible and enforced on screen: period + areas
+  (books/tax/sales/payroll/checklist/audit). Accountant view hides
+  everything outside the scope, bounds expenses and audit entries to
+  the invited period, and shows nothing at all with no active, revoked
+  or expired invite. Personal finances are never an area.
+- Encrypted backup export/import under a backup password.
+- Security section in the app and README: diagram + demo-vs-launch
+  table (real accounts, end-to-end encryption with keys only on
+  owner/accountant devices, server append-only audit log, account 2FA,
+  encrypted backups, sync).
+- Tests: 109 tax + 44 audit + 61 security unit assertions (vault
+  roundtrip, wrong-password/tamper rejection, fresh salt/IV, backup,
+  RFC 6238 vectors, scope/period/revocation) plus 56 simulated-click
+  checks in jsdom running the real page: gate, explore persists
+  nothing, XSS escaped, accountant sees nothing without invite, scoped
+  invite bounds areas and period, vault creation migrates and deletes
+  plaintext, storage holds no readable data, TOTP setup/unlock,
+  backup export/import, password change, revocation empties the
+  accountant view. All passing.
+- Next: announce v0.4 where the project is published and tell David
+  Cruner; real accounts/end-to-end encryption design with feedback;
+  choose the real engine.
