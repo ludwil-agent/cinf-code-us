@@ -181,3 +181,33 @@ código proibido sem permissão dele) + `NOTICE.md` declarando nome/marca de
 Wilson de Jesus (Ludwil Unity), © 2026. Licença comercial ou parceria:
 abrir issue no GitHub.
 Substitui a licença MIT desta versão em diante; cópias obtidas sob a licença anterior seguem regidas por ela.
+
+## 2026-12-26 — v0.6: open American engines embedded
+
+- Wilson asked to embed the free/open US engines that can be embedded,
+  give each a real job, and describe them in public — only adding,
+  never changing what already works. License honesty drove the split:
+  - **Tax-Calculator (CC0) — embedded parameters.** Verified subset of
+    2026 current-law parameters from `policy_current_law.json`
+    (standard deduction by filing status, SS wage base $184,500,
+    FICA/SECA rates, SECA de minimis, Additional Medicare Tax
+    rate/exclusions) in new `engines.js`, cross-checked against the
+    app's figures on screen (8/8 match) plus an honest Additional
+    Medicare Tax warning flag that never changes the estimate total.
+    The Python microsimulation cannot run in a static page; the
+    parameter layer is the embeddable part.
+  - **IRS Direct File (public domain, archived) — embedded design.**
+    Fact Graph idea reimplemented as a fact map (owner answer -> IRS
+    form area). No IRS code copied; archived repo needs IRS systems.
+  - **PolicyEngine US (AGPL) and OpenTaxSolver (GPL) — reference
+    only.** Embedding either would copyleft-force the whole project
+    open and break the PolyForm Noncommercial license. Linked with
+    the reason stated in app, README and registry.
+  - **Sales-tax APIs (paid) — reference only.** Nothing paid embedded.
+- App engines section rewritten (embedded vs. referenced, job, help,
+  why free/open alternative) with the live cross-check table; README
+  table expanded the same way. Registry in `engines.js` is the single
+  source so app/README/code never drift.
+- Tests: previous 260 assertions untouched and passing, plus 46 new
+  engines assertions. Estimator math unchanged (cross-check is
+  comparison only, proven by test).

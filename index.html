@@ -398,15 +398,17 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
   </div>
 
   <section class="card engines" style="margin-top:18px">
-    <h2>⚙️ American engines we can build on</h2>
-    <p class="sub">We reference these projects; we do not copy code without a compatible license. Tell us on GitHub which ones belong in the real product.</p>
+    <h2>⚙️ Open American engines — what is embedded, what is referenced, and why</h2>
+    <p class="sub">Free engines, each with a real job here. License honesty decides what "embedded" means: CC0 and public-domain work is embedded; copyleft (AGPL/GPL) engines are linked, not copied, so this project keeps its noncommercial license; nothing paid is embedded.</p>
+    <div id="engineCrossCheck"></div>
     <ul>
-      <li><b>IRS Direct File</b> (public domain, archived) — the IRS's own free filing software, published on GitHub in 2025. Frozen at tax year 2024 and not runnable off the shelf, but the interview design and Fact Graph are a gold mine. <a href="https://github.com/IRS-Public/direct-file">github.com/IRS-Public/direct-file</a></li>
-      <li><b>PSLmodels Tax-Calculator</b> (CC0 / public domain) — federal income &amp; payroll tax law as year-by-year parameters, 2013–2035. The easiest engine to legally embed. <a href="https://github.com/PSLmodels/Tax-Calculator">github.com/PSLmodels/Tax-Calculator</a></li>
-      <li><b>PolicyEngine US</b> (AGPL-3.0) — full federal + state tax-benefit rules engine with an API. Powerful; AGPL means a network product built on it must share source. <a href="https://github.com/PolicyEngine/policyengine-us">github.com/PolicyEngine/policyengine-us</a></li>
-      <li><b>OpenTaxSolver</b> (GPL-2.0) — calculates Form 1040, Schedules A–D, SE and several state returns, fills official PDFs. Print-and-mail, no e-file. <a href="https://sourceforge.net/projects/opentaxsolver/">sourceforge.net/projects/opentaxsolver</a></li>
-      <li><b>Sales-tax APIs</b> (commercial) — TaxJar from $39/mo, Avalara from $69/state/mo, Stripe Tax $0.50/transaction. Accurate rooftop rates and filing cost money; free tiers mostly cover nexus monitoring only.</li>
+      <li><b>PSLmodels Tax-Calculator</b> (CC0 / public domain) — <b>embedded (parameters)</b>. Federal income &amp; payroll tax law as year-by-year parameters, 2013–2035. Its verified 2026 parameters live in <code>engines.js</code> and cross-check this app's figures above; its Additional Medicare Tax parameters power an honest warning flag. CC0 means anyone may copy it, even commercially, with no permission and no fee — the legal opposite of a paid tax-content subscription. Its Python microsimulation cannot run in a static browser page, so the parameter layer is the embedded part. <a href="https://github.com/PSLmodels/Tax-Calculator">github.com/PSLmodels/Tax-Calculator</a></li>
+      <li><b>IRS Direct File</b> (public domain, archived) — <b>embedded (design)</b>. The IRS's own free filing software, published on GitHub in 2025, frozen at tax year 2024 and not runnable off the shelf. Its guided-interview / Fact Graph idea is reimplemented here as a fact map: every answer the owner gives names the IRS form area it feeds (Schedule C, Schedule SE, Form 8995, 1099-NEC), so the owner learns where each number lands while answering. No IRS code is copied. <a href="https://github.com/IRS-Public/direct-file">github.com/IRS-Public/direct-file</a></li>
+      <li><b>PolicyEngine US</b> (AGPL-3.0) — <b>reference only</b>. Full federal + state tax-benefit rules engine with an API; it would close this prototype's biggest declared gap, state income tax. But AGPL means a network product built on it must share its source, which would force this whole project open and break its PolyForm Noncommercial license. Linked, not copied — until the project deliberately chooses that road. <a href="https://github.com/PolicyEngine/policyengine-us">github.com/PolicyEngine/policyengine-us</a></li>
+      <li><b>OpenTaxSolver</b> (GPL-2.0) — <b>reference only</b>. Calculates Form 1040, Schedules A–D, SE and several state returns, fills official PDFs: the bridge from estimate to print-and-mail paper. GPL-2.0 copyleft would license any derivative under GPL, so the same honest answer applies — referenced and linked, not embedded. No e-file either way. <a href="https://sourceforge.net/projects/opentaxsolver/">sourceforge.net/projects/opentaxsolver</a></li>
+      <li><b>Sales-tax APIs</b> (commercial) — <b>reference only</b>. TaxJar from $39/mo, Avalara from $69/state/mo, Stripe Tax $0.50/transaction. Exact rate by delivery address is the one sales-tax job free data cannot honestly do, and nothing paid is embedded; the app shows published state base rates and says so.</li>
     </ul>
+    <p class="small">Tell us on GitHub which engine should power the real calculator — especially if you are a CPA, bookkeeper or owner who would trust one of these with real books.</p>
   </section>
 </main>
 <footer>
@@ -414,6 +416,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
   Built in the open · Feedback and pull requests welcome on GitHub.
 </footer>
 <script src="tax.js"></script>
+<script src="engines.js"></script>
 <script src="audit.js"></script>
 <script src="security.js"></script>
 <script src="sync.js"></script>
@@ -1680,6 +1683,25 @@ $('importBackupBtn').addEventListener('click', function () {
       : 'Wrong backup password — nothing was imported.');
   });
 });
+
+/* ---------- engines cross-check (embedded CC0 parameters) ---------- */
+(function renderEngines() {
+  var el = $('engineCrossCheck');
+  if (!el || typeof CinfEngines === 'undefined') return;
+  var cc = CinfEngines.crossCheck(CinfTax);
+  var rows = cc.checks.map(function (c) {
+    return '<tr><td>' + esc(c.label) + '</td><td>' + esc(String(c.app)) +
+      '</td><td>' + esc(String(c.engine)) + '</td><td>' +
+      (c.match ? '✓ match' : '✗ differs') + '</td></tr>';
+  }).join('');
+  el.innerHTML = '<p class="small"><b>Embedded engine cross-check</b> — ' +
+    esc(cc.source) + ' (' + esc(cc.license) + ', verified ' + esc(cc.verified) +
+    '). This app\u2019s figures vs. the embedded parameters: <b>' +
+    (cc.allMatch ? 'all ' + cc.checks.length + ' match ✓' : 'differences found ✗') +
+    '</b>. Comparison only — it never changes your estimate.</p>' +
+    '<table><tr><th>Figure</th><th>This app</th><th>Tax-Calculator</th><th></th></tr>' +
+    rows + '</table>';
+})();
 
 /* ---------- boot: two paths in ---------- */
 (function boot() {

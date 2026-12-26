@@ -120,17 +120,29 @@ BroadcastChannel; vault data never travels that way). The real product
 syncs through the server between the owner's and the accountant's
 devices, delivering events only inside the invited scope and period.
 
-## American engines we want to build on
+## Open American engines — embedded, referenced, and why (v0.6)
 
-We reference these projects; we do not copy code without a compatible license:
+Free engines, each with a real job in this app. License honesty decides
+what "embedded" means: CC0 and public-domain work is embedded; copyleft
+(AGPL/GPL) engines are linked, not copied, so this project keeps its
+PolyForm Noncommercial license; nothing paid is embedded. The registry
+in `engines.js` is the single source for this table and the in-app
+section, so the public description never drifts from the code.
 
-| Engine | License | What it gives us | Caveat |
-|---|---|---|---|
-| [IRS Direct File](https://github.com/IRS-Public/direct-file) | Public domain (archived) | The IRS's own free filing software; interview design + Fact Graph | Frozen at tax year 2024; not runnable off the shelf |
-| [PSLmodels Tax-Calculator](https://github.com/PSLmodels/Tax-Calculator) | CC0 / public domain | Federal income & payroll tax law as parameters, 2013–2035 | Microsimulation model, needs an adapter |
-| [PolicyEngine US](https://github.com/PolicyEngine/policyengine-us) | AGPL-3.0 | Federal + state tax-benefit rules engine and API | AGPL: network use requires sharing source |
-| [OpenTaxSolver](https://sourceforge.net/projects/opentaxsolver/) | GPL-2.0 | Form 1040, Schedules A–D/SE, several states, PDF fill | Print-and-mail; no e-file |
-| TaxJar / Avalara / Stripe Tax | Commercial | Rooftop-accurate sales-tax rates, filing | Paid: from $39/mo, $69/state/mo, $0.50/transaction |
+| Engine | License | Status here | Its job in this app | What it helps with | Why it is the free/open alternative |
+|---|---|---|---|---|---|
+| [PSLmodels Tax-Calculator](https://github.com/PSLmodels/Tax-Calculator) | CC0 1.0 / public domain | **Embedded (parameters)** | Federal parameter source + cross-check: verified 2026 parameters (standard deduction, Social Security wage base, FICA/SECA rates) live in `engines.js` and are compared against this app's figures on screen; its Additional Medicare Tax parameters power an honest warning flag | Owners and accountants see the estimate rests on the same year-by-year federal law encoding researchers use, 2013–2035, instead of a black box | CC0: anyone may copy it, even commercially, no permission, no fee — the legal opposite of a paid tax-content subscription. Its Python microsimulation cannot run in a static browser page, so the parameter layer is the embedded part; the full engine stays one adapter away for a server version |
+| [IRS Direct File](https://github.com/IRS-Public/direct-file) | Public domain (archived) | **Embedded (design)** | Guided-interview design: its Fact Graph idea is reimplemented as a fact map — every owner answer names the IRS form area it feeds (Schedule C, Schedule SE, Form 8995, 1099-NEC) | The owner learns where each number lands while answering, which is exactly what makes the accountant's job easier | The IRS's own free filing software, published as public domain. The archived code is frozen at tax year 2024 and needs IRS internal systems, so the design is embedded and the code referenced, honestly. No IRS code is copied |
+| [PolicyEngine US](https://github.com/PolicyEngine/policyengine-us) | AGPL-3.0 | Reference only | Candidate federal + state tax-benefit engine for a future server version | It already encodes federal and state rules with an API — closing this prototype's biggest declared gap, state income tax | Free and open, but AGPL: a network product built on it must share its source. Embedding it today would force this whole project open and break its noncommercial license, so it is linked, not copied — until the project deliberately chooses that road |
+| [OpenTaxSolver](https://sourceforge.net/projects/opentaxsolver/) | GPL-2.0 | Reference only | Candidate filing-output engine: Form 1040, Schedules A–D/SE, several states, official PDF fill | The bridge from estimate to print-and-mail paper an owner or accountant can actually submit | Free long before filing software got expensive, but GPL-2.0 copyleft would license any derivative under GPL. Referenced and linked, not embedded, while this project keeps its noncommercial license. No e-file either way |
+| TaxJar / Avalara / Stripe Tax | Commercial | Reference only | Candidate rooftop-accurate sales-tax rates and filing | Exact rate by delivery address is the one sales-tax job free data cannot honestly do | They are not free: from $39/mo, $69/state/mo, $0.50/transaction. Nothing paid is embedded; the app shows published state base rates and says so |
+
+Embedded parameters were verified against Tax-Calculator's
+`taxcalc/policy_current_law.json` on 2026-12-26 (parameter names kept in
+`engines.js` so anyone can diff the subset against upstream). The
+cross-check is comparison only — it never changes the estimate — and
+the Additional Medicare Tax flag warns without adding to the total,
+because that tax remains a declared limit of the estimator.
 
 ## Security: demo today, launch architecture
 
@@ -193,6 +205,9 @@ node tests/security.test.js  # 61 assertions: vault roundtrip, wrong
                              # vectors, invite scope, encrypted backup
 node tests/sync.test.js      # 46 assertions: live events, scope delivery,
                              # jump targets, score delta, audit ref hashing
+node tests/engines.test.js   # 46 assertions: embedded CC0 parameters
+                             # cross-check the app, Direct File fact map,
+                             # license honesty of the engine registry
 ```
 
 ## Sources
