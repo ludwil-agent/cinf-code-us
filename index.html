@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CINF CODE US — Owner + Accountant, One Tax Workspace</title>
+<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace. 2026 federal estimate, sales tax by state, quarterly plan, nexus tracker.">
+<style>
+:root{--ink:#14213d;--gold:#c9a227;--paper:#f7f5ef;--card:#fff;--muted:#5b6472;--green:#1d6f4e;--red:#b3261e;--line:#e3ded0}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink)}
+header{background:linear-gradient(135deg,#0d1830,#1d3461);color:#fff;padding:44px 20px 34px;text-align:center}
+header .mark{font-size:13px;letter-spacing:4px;color:var(--gold);text-transform:uppercase}
+header h1{margin:8px 0 6px;font-size:clamp(30px,6vw,52px);letter-spacing:1px}
+header p{margin:0 auto;max-width:680px;color:#d8deeb;font-size:17px;line-height:1.5}
+.badge{display:inline-block;margin-top:16px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:5px 14px;font-size:13px;letter-spacing:1px}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+.notice{background:#fff8e1;border:1px solid var(--gold);border-radius:12px;padding:14px 18px;font-size:15px;line-height:1.55;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(20,33,61,.06)}
+.card h2{margin:0 0 4px;font-size:22px}.card .sub{color:var(--muted);font-size:14px;margin:0 0 16px;line-height:1.45}
+label{display:block;font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;background:#fdfcf8}
+button{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:12px 22px;font-size:15px;cursor:pointer;margin-top:16px;font-family:inherit}
+button:hover{background:#22355f}button.gold{background:var(--gold);color:#14213d;font-weight:bold}
+.rows{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}
+.row b{white-space:nowrap}.row.total{font-size:19px;border-top:2px solid var(--ink);margin-top:8px;padding-top:10px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:bold}
+.pill.ok{background:#e2f2e8;color:var(--green)}.pill.warn{background:#fdf0d5;color:#8a6100}.pill.bad{background:#fbe3e1;color:var(--red)}
+.bar{height:10px;background:#eee7d4;border-radius:999px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:999px;transition:width .3s}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+td:last-child,th:last-child{text-align:right}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+.engines li{margin-bottom:12px;line-height:1.5;font-size:15px}
+a{color:#1d4e9e}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40px;line-height:1.6}
+.invite-box{background:#f2efe4;border:1px dashed var(--gold);border-radius:12px;padding:14px;margin-top:14px;word-break:break-all;font-size:14px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">Open source · Built in the open</div>
+  <h1>CINF CODE <span style="color:var(--gold)">US</span></h1>
+  <p>The owner and the accountant in the same app. A small business owner runs the numbers all year; their CPA or bookkeeper joins <b>only by the owner's invite</b> and sees exactly what the owner shares.</p>
+  <span class="badge">Prototype v0.1 · Tax year 2026 · English only</span>
+</header>
+<main>
+  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns, does not replace a CPA, and ignores credits, the QBI deduction, state income tax and Additional Medicare Tax. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. Help us design the real engines on GitHub.</div>
+
+  <div class="grid">
+    <section class="card" id="owner">
+      <h2>🏪 Owner dashboard</h2>
+      <p class="sub">Sole proprietor / single-member LLC: Schedule C profit → Schedule SE → Form 1040, estimated live.</p>
+      <label>Business name</label><input id="biz" value="Maple Street Bakery">
+      <label>Filing status</label>
+      <select id="status">
+        <option value="single">Single</option>
+        <option value="married_joint">Married filing jointly</option>
+        <option value="head_household">Head of household</option>
+        <option value="married_separate">Married filing separately</option>
+      </select>
+      <label>Gross receipts 2026 ($)</label><input id="gross" type="number" value="180000" min="0">
+      <label>Business expenses ($)</label><input id="expenses" type="number" value="80000" min="0">
+      <label>Other income, e.g. W-2 wages ($)</label><input id="other" type="number" value="0" min="0">
+      <div class="rows" id="ownerOut"></div>
+    </section>
+
+    <section class="card" id="quarterly">
+      <h2>🗓️ Quarterly estimated taxes</h2>
+      <p class="sub">No employer withholds for you, so the IRS expects pay-as-you-go payments (Form 1040-ES). Safe harbor: 90% of this year's tax or 100% of last year's.</p>
+      <div id="quarterOut"></div>
+      <p class="small">Generally required when you expect to owe $1,000 or more after withholding and credits. State estimates are separate — most states have their own vouchers.</p>
+    </section>
+
+    <section class="card" id="sales">
+      <h2>🧾 Sales tax by state</h2>
+      <p class="sub">There is no federal sales tax. 45 states charge their own, and cities/counties add on top — the state base rate is only the floor.</p>
+      <label>State</label><select id="state"></select>
+      <label>Sale amount ($)</label><input id="saleAmt" type="number" value="250" min="0">
+      <label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="useAvg" style="width:auto"> Use average combined rate (state + local) where available</label>
+      <div class="rows" id="salesOut"></div>
+    </section>
+
+    <section class="card" id="nexus">
+      <h2>📍 Economic nexus tracker</h2>
+      <p class="sub">Since <i>South Dakota v. Wayfair</i> (2018), selling into a state past its threshold creates a duty to collect that state's sales tax — even with no office there. Most states: $100,000. CA/TX/NY: $500,000.</p>
+      <label>State you sell into</label><select id="nexusState"></select>
+      <label>Your sales into that state this year ($)</label><input id="nexusSales" type="number" value="76000" min="0">
+      <div id="nexusOut"></div>
+    </section>
+
+    <section class="card" id="payroll">
+      <h2>👥 Payroll cost (employer share)</h2>
+      <p class="sub">Hiring? The employer pays half of FICA: 6.2% Social Security (up to the 2026 wage base of $184,500 per employee) + 1.45% Medicare. FUTA and state unemployment are extra.</p>
+      <label>Annual wages per employee ($)</label><input id="wages" type="number" value="45000" min="0">
+      <label>Employees</label><input id="employees" type="number" value="3" min="0">
+      <div class="rows" id="payrollOut"></div>
+    </section>
+
+    <section class="card" id="accountant">
+      <h2>🤝 Accountant area — invite only</h2>
+      <p class="sub">The heart of CINF CODE: the CPA/bookkeeper never gets in on their own. The owner sends an invite, chooses what to share, and can revoke it anytime.</p>
+      <label>Accountant email</label><input id="acctEmail" type="email" placeholder="cpa@example.com">
+      <label>Role</label>
+      <select id="acctRole"><option>CPA</option><option>Bookkeeper</option><option>Enrolled Agent</option><option>Tax preparer</option></select>
+      <label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="shareBooks" checked style="width:auto"> Share books (income &amp; expenses)</label>
+      <label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="shareTax" checked style="width:auto"> Share tax estimates &amp; quarterly plan</label>
+      <label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="shareSales" style="width:auto"> Share sales-tax / nexus data</label>
+      <button class="gold" id="inviteBtn">Create invite link</button>
+      <div class="invite-box" id="inviteBox"></div>
+      <p class="small">Demo only: the link is generated locally in your browser. The real product needs accounts, encryption and an audit trail — that's exactly what we want to design with you.</p>
+    </section>
+  </div>
+
+  <section class="card engines" style="margin-top:18px">
+    <h2>⚙️ American engines we can build on</h2>
+    <p class="sub">We reference these projects; we do not copy code without a compatible license. Tell us on GitHub which ones belong in the real product.</p>
+    <ul>
+      <li><b>IRS Direct File</b> (public domain, archived) — the IRS's own free filing software, published on GitHub in 2025. Frozen at tax year 2024 and not runnable off the shelf, but the interview design and Fact Graph are a gold mine. <a href="https://github.com/IRS-Public/direct-file">github.com/IRS-Public/direct-file</a></li>
+      <li><b>PSLmodels Tax-Calculator</b> (CC0 / public domain) — federal income &amp; payroll tax law as year-by-year parameters, 2013–2035. The easiest engine to legally embed. <a href="https://github.com/PSLmodels/Tax-Calculator">github.com/PSLmodels/Tax-Calculator</a></li>
+      <li><b>PolicyEngine US</b> (AGPL-3.0) — full federal + state tax-benefit rules engine with an API. Powerful; AGPL means a network product built on it must share source. <a href="https://github.com/PolicyEngine/policyengine-us">github.com/PolicyEngine/policyengine-us</a></li>
+      <li><b>OpenTaxSolver</b> (GPL-2.0) — calculates Form 1040, Schedules A–D, SE and several state returns, fills official PDFs. Print-and-mail, no e-file. <a href="https://sourceforge.net/projects/opentaxsolver/">sourceforge.net/projects/opentaxsolver</a></li>
+      <li><b>Sales-tax APIs</b> (commercial) — TaxJar from $39/mo, Avalara from $69/state/mo, Stripe Tax $0.50/transaction. Accurate rooftop rates and filing cost money; free tiers mostly cover nexus monitoring only.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  CINF CODE US — an open prototype. Not tax advice. Numbers are estimates for planning and discussion.<br>
+  Built in the open · Feedback and pull requests welcome on GitHub.
+</footer>
+<script src="tax.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var money = function (n) { return '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); };
+function row(label, value, cls) { return '<div class="row ' + (cls||'') + '"><span>' + label + '</span><b>' + value + '</b></div>'; }
+
+var stateSel = $('state'), nexusSel = $('nexusState');
+CinfTax.STATES.forEach(function (s) {
+  var label = s.name + (s.rate === null ? ' (base rate not in demo dataset)' : ' — ' + s.rate + '% base');
+  stateSel.add(new Option(label, s.code));
+  nexusSel.add(new Option(s.name, s.code));
+});
+stateSel.value = 'CA'; nexusSel.value = 'FL';
+
+function renderOwner() {
+  var est = CinfTax.estimateOwner({
+    grossReceipts: $('gross').value, expenses: $('expenses').value,
+    otherIncome: $('other').value, filingStatus: $('status').value
+  });
+  $('ownerOut').innerHTML =
+    row('Net profit (Schedule C)', money(est.netProfit)) +
+    row('Self-employment tax 15.3% (Schedule SE)', money(est.seTax.total)) +
+    row('Half of SE tax deducted', '− ' + money(est.seTax.halfDeduction)) +
+    row('Adjusted gross income', money(est.agi)) +
+    row('Standard deduction 2026', '− ' + money(est.standardDeduction)) +
+    row('Taxable income', money(est.taxableIncome)) +
+    row('Federal income tax (marginal ' + Math.round(est.marginalRate*100) + '%)', money(est.incomeTax)) +
+    row('Total federal estimate', money(est.totalFederal), 'total') +
+    row('Effective rate on profit', est.effectiveRate + '%');
+  $('quarterOut').innerHTML = '<table><tr><th>Payment</th><th>Due</th><th>Covers</th><th>Amount</th></tr>' +
+    est.quarterly.map(function (q) {
+      return '<tr><td>' + q.label + '</td><td>' + q.due + '</td><td>' + q.covers + '</td><td><b>' + money(q.amount) + '</b></td></tr>';
+    }).join('') + '</table>';
+}
+function renderSales() {
+  var r = CinfTax.salesTax(stateSel.value, parseFloat($('saleAmt').value) || 0, $('useAvg').checked);
+  if (!r) { $('salesOut').innerHTML = '<p class="small">This state\'s base rate is not in the demo dataset yet — we would rather show nothing than invent a rate. Contribute it on GitHub.</p>'; return; }
+  $('salesOut').innerHTML =
+    row(r.state.name + ' rate used', r.rateUsed + '%') +
+    row('Sales tax', money(r.tax)) +
+    row('Customer pays', money(r.total), 'total') +
+    '<p class="small">Base rate only' + ($('useAvg').checked && r.state.avgCombined !== null ? ' — average combined shown' : '') + '. Your exact rate depends on the delivery address (city/county/district).</p>';
+}
+function renderNexus() {
+  var r = CinfTax.nexusStatus(nexusSel.value, parseFloat($('nexusSales').value) || 0);
+  var pill, msg;
+  if (r.status === 'no-state-sales-tax') { pill = '<span class="pill ok">No state sales tax</span>'; msg = r.state.name + ' has no statewide sales tax.' + (r.state.nexusNote ? ' Note: ' + r.state.nexusNote + '.' : ''); }
+  else if (r.status === 'threshold-reached') { pill = '<span class="pill bad">Threshold reached</span>'; msg = 'You likely must register, collect and remit ' + r.state.name + ' sales tax. Talk to your CPA now.'; }
+  else if (r.status === 'approaching') { pill = '<span class="pill warn">Approaching</span>'; msg = 'You are at ' + r.pct + '% of the ' + money(r.state.nexus) + ' threshold. Plan registration before you cross it.'; }
+  else { pill = '<span class="pill ok">Below threshold</span>'; msg = 'You are at ' + r.pct + '% of the ' + money(r.state.nexus) + ' threshold.'; }
+  if (r.state && r.state.nexusNote && r.status !== 'no-state-sales-tax') msg += ' (' + r.state.name + ' ' + r.state.nexusNote + '.)';
+  $('nexusOut').innerHTML = '<div class="bar"><i style="width:' + Math.min(100, r.pct) + '%"></i></div>' + pill + '<p class="small">' + msg + '</p>';
+}
+function renderPayroll() {
+  var p = CinfTax.employerPayroll(parseFloat($('wages').value) || 0, parseFloat($('employees').value) || 0);
+  $('payrollOut').innerHTML =
+    row('Social Security 6.2% (per employee)', money(p.socialSecurity)) +
+    row('Medicare 1.45% (per employee)', money(p.medicare)) +
+    row('Employer FICA per employee / year', money(p.perEmployee)) +
+    row('Total employer FICA / year', money(p.total), 'total');
+}
+['gross','expenses','other','status'].forEach(function (id) { $(id).addEventListener('input', renderOwner); });
+['state','saleAmt','useAvg'].forEach(function (id) { $(id).addEventListener('input', renderSales); });
+['nexusState','nexusSales'].forEach(function (id) { $(id).addEventListener('input', renderNexus); });
+['wages','employees'].forEach(function (id) { $(id).addEventListener('input', renderPayroll); });
+
+$('inviteBtn').addEventListener('click', function () {
+  var email = $('acctEmail').value.trim();
+  var box = $('inviteBox'); box.style.display = 'block';
+  if (!email || email.indexOf('@') < 0) { box.textContent = 'Enter your accountant\'s email first — the invite goes only to them.'; return; }
+  var code = Math.random().toString(36).slice(2, 10).toUpperCase();
+  var shares = [];
+  if ($('shareBooks').checked) shares.push('books');
+  if ($('shareTax').checked) shares.push('tax estimates');
+  if ($('shareSales').checked) shares.push('sales tax');
+  var link = location.origin + location.pathname + '#invite=' + code;
+  box.innerHTML = '<b>Invite created for ' + email.replace(/</g,'&lt;') + '</b> (' + $('acctRole').value + ')<br>' +
+    'Shares: ' + (shares.join(', ') || 'nothing yet') + ' · Business: ' + $('biz').value.replace(/</g,'&lt;') + '<br>' + link +
+    '<br><span class="small">Demo link — in the real product this expires, is single-use, and you can revoke access anytime.</span>';
+  try { localStorage.setItem('cinf-us-invite', JSON.stringify({email:email, code:code, shares:shares})); } catch (e) {}
+});
+
+renderOwner(); renderSales(); renderNexus(); renderPayroll();
+</script>
+</body>
+</html>
