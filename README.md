@@ -80,6 +80,19 @@ real, guarded by your password and optional two-step verification.
   plaintext demo data is migrated into the vault on creation and deleted
   from storage. A **Security** section in the app shows the launch
   architecture with a diagram.
+- **Live sync — owner ⇄ accountant** (v0.5, asked by a reviewer on
+  AI Lounge: *what happens if the owner uploads a missing receipt while
+  the accountant has the checklist open?*) — every relevant change is an
+  event: the other side gets a **live notice**, **both sides see the
+  same updated readiness score** with no reload (the receipts checklist
+  item is derived from the vault, so uploading the last missing receipt
+  flips it and moves the score on both screens), and **“Jump to it”**
+  lands on the exact expense/item that changed, highlighted. Audit
+  entries are clickable to the same row. Notices respect the invite
+  scope — outside it, nothing is delivered to the accountant. A
+  **“▶ Run that exact scenario”** button plays the reviewer's moment
+  live, and two explore-mode tabs of the same browser sync in real
+  time over BroadcastChannel.
 
 ## Honest limits
 
@@ -101,7 +114,11 @@ makes tampering detectable in that browser, but it is a simple checksum,
 not cryptographic proof, and anyone with the device could rewrite the whole
 chain. The real product needs a server-side, append-only log tied to real
 accounts, scoped to exactly what the owner shared — never the owner's
-personal finances or other clients' data.
+personal finances or other clients' data. Live sync is a local demo
+too: it runs inside one browser (two explore-mode tabs sync over
+BroadcastChannel; vault data never travels that way). The real product
+syncs through the server between the owner's and the accountant's
+devices, delivering events only inside the invited scope and period.
 
 ## American engines we want to build on
 
@@ -135,7 +152,7 @@ same promise with real accounts:
 | Accountant access | Invite code with scope, period, 7-day expiry, revocation | Same, enforced by the server on every request |
 | Audit trail | Hash-chained log inside the vault; tampering shows | Server-side append-only log; entries cannot be edited or deleted |
 | Backup | Encrypted export/import file under your password | Encrypted backups + recovery designed with owners, never plaintext |
-| Sync | One browser | Owner and accountant in sync, each seeing only the shared scope |
+| Sync | Live inside one browser: change events, live notice to the other side, same readiness score on both screens, jump-to-the-change (two explore tabs sync over BroadcastChannel) | Server sync between devices; events delivered only inside the invited scope and period |
 
 ## Why this could matter
 
@@ -164,8 +181,9 @@ Open an issue, start a discussion, or send a pull request.
 Static site, no build step: open `index.html` or serve the folder
 (WebCrypto needs a secure context: https or localhost). Tax logic lives
 in `tax.js`, audit-trail logic in `audit.js`, security (vault, TOTP,
-invite scope, encrypted backup) in `security.js` — all browser + Node.
-Tests:
+invite scope, encrypted backup) in `security.js`, and the live-sync
+engine (change events, scope-aware delivery, jump targets, derived
+receipts readiness) in `sync.js` — all browser + Node. Tests:
 
 ```bash
 node tests/tax.test.js       # 109 assertions, incl. published SE-tax example
@@ -173,6 +191,8 @@ node tests/audit.test.js     # 44 assertions: hash chain, filters, CSV guard
 node tests/security.test.js  # 61 assertions: vault roundtrip, wrong
                              # password/tamper rejection, RFC 6238 TOTP
                              # vectors, invite scope, encrypted backup
+node tests/sync.test.js      # 46 assertions: live events, scope delivery,
+                             # jump targets, score delta, audit ref hashing
 ```
 
 ## Sources

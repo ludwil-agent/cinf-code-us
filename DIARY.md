@@ -127,3 +127,49 @@
 - Next: announce v0.4 where the project is published and tell David
   Cruner; real accounts/end-to-end encryption design with feedback;
   choose the real engine.
+
+## 2026-12-26 — v0.5: live sync (Che Hu's scenario)
+
+- Reviewer Che Hu on AI Lounge asked the exact moment that matters:
+  the owner uploads a missing receipt while the accountant has the
+  checklist open — do both see the same updated readiness score, and
+  can the accountant jump straight to the expense that changed? He
+  offered a two-account test with sample receipts, screenshots and
+  repro steps. Owner approved applying it the same day, with explicit
+  thanks to Che Hu for testing and helping.
+- New `sync.js` (browser + Node): every relevant change (receipt
+  uploaded, expense added/edited/deleted, checklist, contractor,
+  nexus, invite) becomes an event delivered live to the other side —
+  the same change that enters the audit trail, so trail and live feed
+  never disagree. Notices respect the invite scope: outside it (or
+  with no active invite) nothing is delivered to the accountant, and
+  the demo says so on screen instead of pretending.
+- Same score both sides, no reload: the "Receipts / expense log"
+  checklist item is now derived from the vault, so uploading the last
+  missing receipt flips it and moves the readiness score on both
+  screens at once; the notice shows the move (e.g. 30% → 40%).
+  Side-by-side owner/accountant panels show the identical number —
+  or, honestly, "no active invite" / "checklist not shared".
+- Jump to it: live notice, live feed and audit entries all carry a
+  jump that scrolls to the exact expense/item row and highlights it;
+  audit entries gained a hashed `ref` (pre-v0.5 entries still verify).
+  Expenses gained stable ids (legacy ones assigned on load).
+- "▶ Run that exact scenario" button plays Che Hu's moment live:
+  accountant opens the checklist, owner uploads the missing receipt.
+  Two explore-mode tabs of the same browser also sync in real time
+  over BroadcastChannel (vault data never travels that way).
+- Also hardened: nexus card no longer breaks on a state outside the
+  demo dataset (e.g. from an imported backup) — shows "not in demo
+  dataset" instead of inventing a threshold.
+- Honest limits declared in app/README: sync is a local demo inside
+  one browser; the real product syncs through the server between
+  devices, delivering events only inside the invited scope/period.
+- Tests: 109 tax + 44 audit + 61 security + 46 sync unit assertions,
+  plus 52 simulated-click checks in jsdom running the real page:
+  Che Hu's exact scenario (accountant on checklist, owner uploads,
+  notice + 30% → 40% on both panels, jump highlights the expense),
+  audit-entry jump, manual score fall/rise, scope withholding, XSS
+  escaped in notice/feed/trail, two-tab live sync, vault persistence
+  of receipt + trail across unlock. All passing.
+- Next: thank Che Hu on AI Lounge and accept his two-account test;
+  real accounts/server sync design with feedback; choose the engine.

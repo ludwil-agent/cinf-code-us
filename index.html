@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CINF CODE US — Owner + Accountant, One Tax Workspace</title>
-<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace, guarded by an encrypted local vault (AES-GCM + PBKDF2), two-step verification, invite scope and a hash-chained audit trail. Explore the demo with no password, or create your own encrypted vault.">
+<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace with live sync — a receipt the owner uploads updates the accountant's readiness score instantly, with a jump straight to the expense that changed. Guarded by an encrypted local vault (AES-GCM + PBKDF2), two-step verification, invite scope and a hash-chained audit trail. Explore the demo with no password, or create your own encrypted vault.">
 <style>
 :root{--ink:#14213d;--gold:#c9a227;--paper:#f7f5ef;--card:#fff;--muted:#5b6472;--green:#1d6f4e;--red:#b3261e;--line:#e3ded0}
 *{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink)}
@@ -66,7 +66,17 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
 .diagram .node b{display:block;font-size:15px;margin-bottom:4px}
 .diagram .arrow{align-self:center;font-size:22px;color:var(--gold)}
 .secret-box{background:#f2efe4;border:1px dashed var(--gold);border-radius:12px;padding:14px;margin-top:14px;word-break:break-all;font-size:15px}
-@media print{header,footer,button,.gate{display:none}}
+.live-notice{position:sticky;top:10px;z-index:50;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff8e1;border:2px solid var(--gold);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:15px;line-height:1.45;box-shadow:0 4px 16px rgba(20,33,61,.15)}
+.live-notice .msg{flex:1;min-width:240px}
+.live-notice button{margin-top:0}
+.sync-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:12px 0}
+.sync-panel{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fdfcf8;font-size:15px;line-height:1.55}
+.sync-panel b.score{font-size:26px}
+.sync-feed{margin-top:10px}
+.sync-feed .feed-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sync-feed .feed-item .msg{flex:1;min-width:220px}
+.flash,.flash td{background:#ffe98a!important}
+@media print{header,footer,button,.gate,.live-notice{display:none}}
 </style>
 </head>
 <body>
@@ -74,7 +84,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
   <div class="mark">Open source · Built in the open</div>
   <h1>CINF CODE <span style="color:var(--gold)">US</span></h1>
   <p>The owner and the accountant in the same app. A small business owner runs the numbers all year; their CPA or bookkeeper joins <b>only by the owner's invite</b> and sees exactly what the owner shares.</p>
-  <span class="badge">Prototype v0.4 · Tax year 2026 · English only</span>
+  <span class="badge">Prototype v0.5 · Tax year 2026 · English only</span>
 </header>
 
 <section class="gate" id="gate">
@@ -112,7 +122,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
 </section>
 
 <main id="appMain" hidden>
-  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns and does not replace a CPA. It includes the QBI deduction estimate, mileage, home office, 1099 tracking, safe harbor, penalties and a tax-reserve planner — but still ignores credits, capital gains, state income tax, Additional Medicare Tax, depreciation and inventory. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. In <b>visit mode</b> nothing is saved. In your <b>vault</b>, everything is stored only as ciphertext in this browser — including the audit trail, which is hash-chained so edits to past entries show, but is still a local demo, not server-side proof. Help us design the real engines on GitHub.</div>
+  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns and does not replace a CPA. It includes the QBI deduction estimate, mileage, home office, 1099 tracking, safe harbor, penalties and a tax-reserve planner — but still ignores credits, capital gains, state income tax, Additional Medicare Tax, depreciation and inventory. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. In <b>visit mode</b> nothing is saved. In your <b>vault</b>, everything is stored only as ciphertext in this browser — including the audit trail, which is hash-chained so edits to past entries show, but is still a local demo, not server-side proof. <b>Live sync</b> in this demo runs inside one browser (two explore-mode tabs sync live); the real product syncs through the server between devices, inside the invited scope. Help us design the real engines on GitHub.</div>
 
   <div class="acting-bar">
     <label for="actingAs" style="margin:0">You are acting as</label>
@@ -125,8 +135,23 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
     <button class="small-btn" id="lockBtn">Exit visit mode</button>
   </div>
   <div class="scope-banner" id="scopeBanner" hidden></div>
+  <div class="live-notice" id="liveNotice" hidden role="status">
+    <span class="msg" id="liveNoticeMsg"></span>
+    <button class="small-btn gold" id="liveNoticeJump">Jump to it →</button>
+    <button class="small-btn" id="liveNoticeDismiss" aria-label="Dismiss live notice">✕</button>
+  </div>
 
   <div class="grid">
+    <section class="card wide" id="sync">
+      <h2>🔄 Live sync — owner ⇄ accountant</h2>
+      <p class="sub">Asked by a reviewer on AI Lounge: <i>what happens if the owner uploads a missing receipt while the accountant has the checklist open?</i> This: the change is an event, the other side gets a live notice, <b>both sides see the same updated readiness score</b> with no reload, and one click <b>jumps straight to the expense that changed</b>, highlighted. Notices respect the invite scope — outside it, nothing is delivered.</p>
+      <div class="sync-panels" id="syncPanels"></div>
+      <button class="gold" id="cheHuBtn">▶ Run that exact scenario</button>
+      <p class="small" id="cheHuStatus">Runs it live: the accountant opens the checklist, then the owner uploads the missing receipt. Watch the score move on both sides and use “Jump to it”.</p>
+      <div class="sync-feed" id="syncFeed"></div>
+      <p class="small">Honest limits: this demo syncs inside one browser — open this page in <b>two tabs in explore mode</b> and changes travel between them live (BroadcastChannel). The real product syncs through the server between the owner's and the accountant's devices, delivering only what the invite scope allows.</p>
+    </section>
+
     <section class="card" id="owner" data-area="books">
       <h2>🏪 Owner dashboard</h2>
       <p class="sub">Sole proprietor / single-member LLC: Schedule C profit → Schedule SE → Form 1040, estimated live. The expense vault, mileage and home office below feed straight into this estimate.</p>
@@ -366,7 +391,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
         <tr><td>Accountant access</td><td>Invite code with scope, period, 7-day expiry, revocation</td><td>Same, enforced by the server on every request</td></tr>
         <tr><td>Audit trail</td><td>Hash-chained log inside the vault; tampering shows</td><td>Server-side append-only log; entries cannot be edited or deleted</td></tr>
         <tr><td>Backup</td><td>Encrypted export/import file under your password</td><td>Encrypted backups + recovery designed with owners, never plaintext</td></tr>
-        <tr><td>Sync</td><td>One browser</td><td>Owner and accountant in sync, each seeing only the shared scope</td></tr>
+        <tr><td>Sync</td><td>Live inside one browser: every change is an event, the other side is notified, both see the same readiness score, one click jumps to what changed (two explore tabs sync over BroadcastChannel)</td><td>Server sync between owner and accountant devices; events delivered only inside the invited scope and period</td></tr>
       </table>
       <p class="small">What never changes: the owner's personal finances and other clients' data are never in the workspace, the accountant never gets in without an invite, and the owner can revoke access at any moment. Security questions and design help are welcome on GitHub — this is built in the open.</p>
     </section>
@@ -391,6 +416,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
 <script src="tax.js"></script>
 <script src="audit.js"></script>
 <script src="security.js"></script>
+<script src="sync.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var money = function (n) { return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); };
@@ -439,24 +465,25 @@ var mode = 'gate'; /* 'gate' | 'explore' | 'vault' */
 var vaultKey = null, vaultEnvelope = null, persistQueue = Promise.resolve();
 var expenses = [], contractors = [], nexusEntries = [], checklist = [];
 var auditLog = [], actingAs = 'owner', inviteState = null;
+var liveEvents = [], lastScorePct = null, lastNoticeEvent = null;
 var securityState = { totpEnabled: false, totpSecret: null, autoLockMinutes: 5 };
 
 function seedAudit() {
   var seedBase = Date.now() - 3 * 24 * 60 * 60 * 1000;
   var log = [];
   log = CinfAudit.append(log, { actor: 'system', action: 'seeded', entity: 'settings', summary: 'Demo workspace created with sample bakery data (demo seed)', at: seedBase });
-  log = CinfAudit.append(log, { actor: 'owner', action: 'added', entity: 'expense', summary: 'Expense added: Supplies — Flour, yeast and packaging (demo seed)', after: '$2,850.00', at: seedBase + 3600000 });
-  log = CinfAudit.append(log, { actor: 'owner', action: 'added', entity: 'contractor', summary: 'Contractor added: Alex Rivera — web design, no W-9 yet (demo seed)', after: '$2,400.00 paid', at: seedBase + 7200000 });
-  log = CinfAudit.append(log, { actor: 'owner', action: 'checked', entity: 'checklist', summary: 'Checklist: "Bank and credit-card statements" marked ready (demo seed)', before: 'missing', after: 'ready', at: seedBase + 10800000 });
+  log = CinfAudit.append(log, { actor: 'owner', action: 'added', entity: 'expense', summary: 'Expense added: Supplies — Flour, yeast and packaging (demo seed)', after: '$2,850.00', at: seedBase + 3600000, ref: 'exp-bakery-1' });
+  log = CinfAudit.append(log, { actor: 'owner', action: 'added', entity: 'contractor', summary: 'Contractor added: Alex Rivera — web design, no W-9 yet (demo seed)', after: '$2,400.00 paid', at: seedBase + 7200000, ref: 'Alex Rivera — web design' });
+  log = CinfAudit.append(log, { actor: 'owner', action: 'checked', entity: 'checklist', summary: 'Checklist: "Bank and credit-card statements" marked ready (demo seed)', before: 'missing', after: 'ready', at: seedBase + 10800000, ref: '0' });
   return log;
 }
 function defaultState() {
   return {
     v: 4,
     expenses: [
-      { date: '2026-01-12', category: 'Supplies', amount: 2850, purpose: 'Flour, yeast and packaging', hasReceipt: true },
-      { date: '2026-02-03', category: 'Utilities', amount: 1240, purpose: 'Oven gas and electricity', hasReceipt: true },
-      { date: '2026-02-18', category: 'Repairs and maintenance', amount: 760, purpose: 'Mixer repair (cash)', hasReceipt: false }
+      { id: 'exp-bakery-1', date: '2026-01-12', category: 'Supplies', amount: 2850, purpose: 'Flour, yeast and packaging', hasReceipt: true },
+      { id: 'exp-bakery-2', date: '2026-02-03', category: 'Utilities', amount: 1240, purpose: 'Oven gas and electricity', hasReceipt: true },
+      { id: 'exp-bakery-3', date: '2026-02-18', category: 'Repairs and maintenance', amount: 760, purpose: 'Mixer repair (cash)', hasReceipt: false }
     ],
     contractors: [
       { name: 'Alex Rivera — web design', paid: 2400, hasW9: false },
@@ -503,9 +530,29 @@ function collectState() {
     security: securityState
   };
 }
+function newExpenseId() {
+  return 'exp-' + Date.now().toString(36) + '-' +
+    Math.floor(Math.random() * 1679616).toString(36);
+}
+/* Expenses saved before v0.5 have no id; give each a stable one so
+   live-sync events and audit entries can point at the exact row. */
+function ensureExpenseIds() {
+  expenses.forEach(function (e, i) {
+    if (e && !e.id) e.id = 'exp-legacy-' + i + '-' + String(e.date || 'undated');
+  });
+}
+/* The receipts checklist item is derived from the vault, so uploading
+   the last missing receipt moves the readiness score on both sides. */
+function deriveReceiptsChecklist() {
+  checklist.forEach(function (item) {
+    if (item && /^Receipts/.test(item.label)) item.done = CinfSync.receiptsReady(expenses);
+  });
+}
+function currentScorePct() { return CinfTax.readinessScore(checklist).pct; }
 function applyState(data) {
   var d = data && typeof data === 'object' ? data : defaultState();
   expenses = Array.isArray(d.expenses) ? d.expenses : [];
+  ensureExpenseIds();
   contractors = Array.isArray(d.contractors) ? d.contractors : [];
   nexusEntries = Array.isArray(d.nexusEntries) ? d.nexusEntries : [];
   checklist = Array.isArray(d.checklist) && d.checklist.length ? d.checklist
@@ -524,6 +571,8 @@ function applyState(data) {
   });
   $('actingAs').value = actingAs;
   $('autoLockMinutes').value = String(securityState.autoLockMinutes || 5);
+  deriveReceiptsChecklist();
+  lastScorePct = currentScorePct();
   resetSettingPrev();
 }
 /* Re-seal the workspace into the vault. Visit mode persists nothing. */
@@ -545,14 +594,213 @@ function schedulePersist() {
 }
 
 /* ---------- audit trail: who changed what ---------- */
-function logAudit(action, entity, summary, before, after, actor) {
+function logAudit(action, entity, summary, before, after, actor, ref) {
   auditLog = CinfAudit.append(auditLog, {
     actor: actor || actingAs, action: action, entity: entity,
-    summary: summary, before: before, after: after
+    summary: summary, before: before, after: after, ref: ref
   });
   persist();
   renderAudit();
+  /* v0.5 live sync: the same change that entered the trail is the
+     event delivered to the other side — trail and feed never disagree. */
+  if (action !== 'switched' && mode !== 'gate') {
+    dispatchSync(CinfSync.createEvent(auditLog[auditLog.length - 1]), false);
+  }
 }
+
+/* ---------- live sync: owner ⇄ accountant (v0.5, Che Hu) ---------- */
+function sharedAreas() {
+  return CinfSecurity.inviteStatus(inviteState) === 'active' ? inviteState.areas : null;
+}
+function dispatchSync(event, fromRemote) {
+  deriveReceiptsChecklist();
+  var scoreNow = currentScorePct();
+  var delta = CinfSync.scoreDelta(lastScorePct, scoreNow);
+  lastScorePct = scoreNow;
+  event.scoreDelta = delta;
+  event.scorePct = scoreNow;
+  liveEvents.unshift(event);
+  if (liveEvents.length > 8) liveEvents = liveEvents.slice(0, 8);
+  renderChecklist();
+  renderSync();
+  showLiveNotice(event);
+  if (!fromRemote) broadcastSync(event);
+}
+function noticeText(event) {
+  var viewer = event.forSide || actingAs;
+  var delivered = CinfSync.isRelevant(event, viewer, sharedAreas());
+  var text = CinfSync.describe(event);
+  if (event.scoreDelta) {
+    text += ' Readiness score ' + event.scoreDelta.before + '% → ' +
+      event.scoreDelta.after + '% — the same number on both sides.';
+  }
+  if (!delivered && viewer === 'accountant') {
+    text += ' (Not delivered to the accountant: outside the invited scope.)';
+  }
+  return { text: text, delivered: delivered, viewer: viewer };
+}
+function showLiveNotice(event) {
+  var n = noticeText(event);
+  var mine = n.viewer === actingAs;
+  lastNoticeEvent = event;
+  $('liveNoticeMsg').innerHTML = '🔔 <b>' + (mine ? 'Just changed' :
+    'Live on the ' + n.viewer + '\'s screen') + ':</b> ' + esc(n.text);
+  $('liveNoticeJump').style.display = n.delivered || mine ? '' : 'none';
+  $('liveNotice').hidden = false;
+}
+function findRow(attr, ref) {
+  var rows = document.querySelectorAll('[' + attr + ']');
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].getAttribute(attr) === String(ref)) return rows[i];
+  }
+  return null;
+}
+function flash(el) {
+  if (!el) return;
+  el.classList.add('flash');
+  if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(function () { el.classList.remove('flash'); }, 2600);
+}
+/* One click lands on the exact expense/item that changed. */
+function jumpToEvent(event) {
+  var target = CinfSync.jumpTarget(event);
+  if (!target) return;
+  var row = null;
+  if (target.ref) {
+    if (target.entity === 'expense') row = findRow('data-expense-row', target.ref);
+    else if (target.entity === 'checklist') row = findRow('data-check-row', target.ref);
+    else if (target.entity === 'contractor') row = findRow('data-contractor-row', target.ref);
+    else if (target.entity === 'nexus') row = findRow('data-nexus-row', target.ref);
+  }
+  var card = $(target.cardId);
+  if (card && card.hidden) {
+    $('liveNoticeMsg').innerHTML = '🔔 That change is <b>outside the invited scope</b>, ' +
+      'so this view cannot jump to it — exactly what the scope is for.';
+    $('liveNotice').hidden = false;
+    flash($('scopeBanner'));
+    return;
+  }
+  flash(row || card);
+}
+function renderSync() {
+  var panels = $('syncPanels');
+  if (!panels) return;
+  var score = CinfTax.readinessScore(checklist);
+  var missing = CinfSync.missingReceipts(expenses);
+  var status = CinfSecurity.inviteStatus(inviteState);
+  var acctBody;
+  if (status !== 'active') {
+    acctBody = '<span class="pill warn">No active invite</span><br>The accountant sees ' +
+      'nothing yet. Create an invite below (owner) and both sides sync inside its scope.';
+  } else if (!CinfSecurity.canSee(inviteState, 'checklist')) {
+    acctBody = '<span class="pill warn">Checklist not shared</span><br>Invite scope: ' +
+      esc(CinfSecurity.scopeSummary(inviteState)) + '. The readiness score stays with the owner.';
+  } else {
+    acctBody = '<b class="score">' + score.pct + '%</b> ready · ' + score.done + '/' +
+      score.total + ' documents<br>' + missing + ' receipt' + (missing === 1 ? '' : 's') +
+      ' missing<br><span class="small">Same live number as the owner — no reload, no stale score.</span>';
+  }
+  panels.innerHTML =
+    '<div class="sync-panel"><b>🏪 Owner sees</b><br><b class="score">' + score.pct +
+    '%</b> ready · ' + score.done + '/' + score.total + ' documents<br>' + missing +
+    ' receipt' + (missing === 1 ? '' : 's') + ' missing</div>' +
+    '<div class="sync-panel"><b>🤝 Accountant sees</b><br>' + acctBody + '</div>';
+  $('syncFeed').innerHTML = liveEvents.length
+    ? '<p class="small"><b>Live feed</b> — latest changes, newest first:</p>' +
+      liveEvents.map(function (event, i) {
+        var n = noticeText(event);
+        return '<div class="feed-item"><span class="msg">' + esc(n.text) +
+          ' <span class="small">(' + esc(new Date(event.at).toLocaleTimeString('en-US')) +
+          ')</span></span><button class="small-btn" data-feed-jump="' + i +
+          '">Jump to it →</button></div>';
+      }).join('')
+    : '<p class="small">No live changes yet this session — add an expense, upload a receipt or toggle the checklist and the other side is notified here.</p>';
+}
+/* Two explore-mode tabs of this browser sync live. Vault data never
+   travels this way; the real product syncs through the server. */
+var syncChannel = null;
+var syncOrigin = 'tab-' + Math.random().toString(36).slice(2);
+function initSyncChannel() {
+  if (syncChannel || typeof BroadcastChannel === 'undefined') return;
+  try {
+    syncChannel = new BroadcastChannel('cinf-code-us-sync');
+    syncChannel.onmessage = function (msg) {
+      var data = msg && msg.data;
+      if (!data || data.origin === syncOrigin || mode !== 'explore') return;
+      var keepActingAs = actingAs;
+      var scoreBefore = lastScorePct;
+      applyState(data.state);
+      lastScorePct = scoreBefore; /* so the notice shows the score move */
+      actingAs = keepActingAs;
+      $('actingAs').value = actingAs;
+      renderAll(); renderInvite(); applyScope();
+      dispatchSync(CinfSync.createEvent(data.event), true);
+    };
+  } catch (e) { syncChannel = null; }
+}
+function broadcastSync(event) {
+  if (!syncChannel || mode !== 'explore') return;
+  var state = collectState();
+  state.security = { totpEnabled: false, totpSecret: null, autoLockMinutes: 5 };
+  try {
+    syncChannel.postMessage({ origin: syncOrigin, event: event, state: state });
+  } catch (e) {}
+}
+$('liveNoticeJump').addEventListener('click', function () {
+  if (lastNoticeEvent) jumpToEvent(lastNoticeEvent);
+});
+$('liveNoticeDismiss').addEventListener('click', function () {
+  $('liveNotice').hidden = true;
+});
+/* Run Che Hu's exact scenario live: accountant has the checklist open,
+   owner uploads the missing receipt, both scores move together. */
+$('cheHuBtn').addEventListener('click', function () {
+  if (mode === 'vault' && typeof confirm === 'function' &&
+      !confirm('This scenario changes your vault data (invite + receipt). Continue?')) return;
+  if (!expenses.some(function (e) { return !e.hasReceipt; })) {
+    var sample = {
+      id: newExpenseId(), date: new Date().toISOString().slice(0, 10),
+      category: 'Supplies', amount: 145,
+      purpose: 'Market run — receipt to upload (live-sync scenario)', hasReceipt: false
+    };
+    expenses.push(sample);
+    save(); renderVault(); renderOwner();
+    logAudit('added', 'expense', 'Expense added: ' + expenseLabel(sample),
+      null, money(sample.amount), 'owner', sample.id);
+  }
+  if (CinfSecurity.inviteStatus(inviteState) !== 'active') {
+    inviteState = {
+      email: 'cpa@example.com', role: 'CPA',
+      areas: ['books', 'tax', 'checklist', 'audit'],
+      periodFrom: '2026-01-01', periodTo: '2026-12-31',
+      business: $('biz').value, code: strongCode(),
+      createdAt: Date.now(), expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+      revoked: false
+    };
+    logAudit('created', 'invite', 'Invite created for cpa@example.com (CPA), scope: ' +
+      CinfSecurity.scopeSummary(inviteState) + ', expires in 7 days (live-sync scenario)',
+      null, 'active', 'owner');
+    persist(); renderInvite();
+  }
+  actingAs = 'accountant';
+  $('actingAs').value = 'accountant';
+  applyScope(); renderVault(); renderChecklist(); renderAudit(); renderSync();
+  persist();
+  $('cheHuStatus').textContent = '🤝 The accountant has the checklist open (readiness ' +
+    currentScorePct() + '%). The owner is about to upload the missing receipt…';
+  var checklistCard = $('checklist');
+  if (checklistCard.scrollIntoView) {
+    checklistCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  setTimeout(function () {
+    var idx = -1;
+    expenses.forEach(function (e, i) { if (idx < 0 && !e.hasReceipt) idx = i; });
+    if (idx >= 0) uploadReceipt(idx, 'owner');
+    $('cheHuStatus').textContent = '✅ Done — the notice above is what the accountant ' +
+      'saw live, and both panels now show the same readiness score (' +
+      currentScorePct() + '%). Press “Jump to it” to land on the expense that changed.';
+  }, 900);
+});
 function actorPill(actor) {
   var label = actor === 'owner' ? '🏪 Owner' : actor === 'accountant' ? '🤝 Accountant' : '⚙️ System';
   return '<span class="pill ' + esc(actor) + '">' + label + '</span>';
@@ -598,7 +846,10 @@ function renderAudit() {
           : '—';
         return '<tr><td>' + esc(new Date(e.at).toLocaleString('en-US')) + '<br><span class="small">#' + e.seq +
           ' · ' + esc(e.hash) + '</span></td><td>' + actorPill(e.actor) + '</td><td><b>' + esc(e.action) +
-          '</b> · ' + esc(e.entity) + '<br>' + esc(e.summary) + '</td><td>' + change + '</td></tr>';
+          '</b> · ' + esc(e.entity) + '<br>' + esc(e.summary) +
+          (e.ref ? '<br><button class="small-btn" data-jump-entity="' + esc(e.entity) +
+            '" data-jump-ref="' + esc(e.ref) + '">Jump to it →</button>' : '') +
+          '</td><td>' + change + '</td></tr>';
       }).join('') + '</table></div>';
   }
   $('auditOut').innerHTML = html;
@@ -731,9 +982,11 @@ function renderVault() {
   }
   html += '<table><tr><th>Date</th><th>Category / purpose</th><th>Amount</th><th></th></tr>' +
     visible.map(function (x) { var e = x.e, i = x.i;
-      return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.category) + '<br><span class="small">' + esc(e.purpose) +
-        (e.hasReceipt ? '' : ' · <b>no receipt</b>') + '</span></td><td><b>' + money(Math.max(0, parseFloat(e.amount) || 0)) +
-        '</b></td><td><button class="small-btn" data-edit-expense="' + i + '">Edit</button> ' +
+      return '<tr data-expense-row="' + esc(e.id || '') + '"><td>' + esc(e.date) + '</td><td>' + esc(e.category) + '<br><span class="small">' + esc(e.purpose) +
+        (e.hasReceipt ? ' · 📎 receipt on file' : ' · <b>no receipt</b>') + '</span></td><td><b>' + money(Math.max(0, parseFloat(e.amount) || 0)) +
+        '</b></td><td>' + (e.hasReceipt ? '' :
+          '<button class="small-btn gold" data-receipt-expense="' + i + '">📎 Upload receipt</button> ') +
+        '<button class="small-btn" data-edit-expense="' + i + '">Edit</button> ' +
         '<button class="small-btn" data-del-expense="' + i + '">Delete</button></td></tr>';
     }).join('') + '</table>';
   $('vaultOut').innerHTML = html;
@@ -775,7 +1028,7 @@ function renderContractors() {
         : '<span class="pill ok">Below threshold</span>';
       var note = s.needs1099 ? 'Due ' + s.due + (s.w9Missing ? ' · collect the W-9 now' : '')
         : money(s.remaining) + ' to the threshold' + (s.w9Missing ? ' · no W-9 yet' : ' · W-9 on file');
-      return '<tr><td>' + esc(c.name) + '<br><span class="small">' + esc(note) + '</span></td><td><b>' + money(s.paid) +
+      return '<tr data-contractor-row="' + esc(c.name) + '"><td>' + esc(c.name) + '<br><span class="small">' + esc(note) + '</span></td><td><b>' + money(s.paid) +
         '</b></td><td>' + pill + '</td><td><button class="small-btn" data-del-contractor="' + i + '">Delete</button></td></tr>';
     }).join('') + '</table>';
 }
@@ -795,12 +1048,15 @@ function renderNexus() {
   if (!results.length) { $('nexusOut').innerHTML = '<p class="small">No states tracked yet.</p>'; return; }
   $('nexusOut').innerHTML = results.map(function (r, i) {
     var pill, msg;
-    if (r.status === 'no-state-sales-tax') { pill = '<span class="pill ok">No state sales tax</span>'; msg = r.state.name + ' has no statewide sales tax.' + (r.state.nexusNote ? ' Note: ' + r.state.nexusNote + '.' : ''); }
-    else if (r.status === 'threshold-reached') { pill = '<span class="pill bad">Threshold reached</span>'; msg = 'You likely must register, collect and remit ' + r.state.name + ' sales tax. Talk to your CPA now.'; }
-    else if (r.status === 'approaching') { pill = '<span class="pill warn">Approaching</span>'; msg = 'At ' + r.pct + '% of the ' + money(r.state.nexus) + ' threshold — ' + money(r.remaining) + ' to go. Plan registration before you cross it.'; }
-    else { pill = '<span class="pill ok">Below threshold</span>'; msg = 'At ' + r.pct + '% of the ' + money(r.state.nexus) + ' threshold — ' + money(r.remaining) + ' to go.'; }
+    var stateName = r.state ? r.state.name : 'Unknown state';
+    var threshold = r.state ? r.state.nexus : null;
+    if (!r.state) { pill = '<span class="pill warn">Not in demo dataset</span>'; msg = 'This state is not in the demo dataset yet — we would rather show nothing than invent a threshold.'; }
+    else if (r.status === 'no-state-sales-tax') { pill = '<span class="pill ok">No state sales tax</span>'; msg = stateName + ' has no statewide sales tax.' + (r.state.nexusNote ? ' Note: ' + r.state.nexusNote + '.' : ''); }
+    else if (r.status === 'threshold-reached') { pill = '<span class="pill bad">Threshold reached</span>'; msg = 'You likely must register, collect and remit ' + stateName + ' sales tax. Talk to your CPA now.'; }
+    else if (r.status === 'approaching') { pill = '<span class="pill warn">Approaching</span>'; msg = 'At ' + r.pct + '% of the ' + money(threshold) + ' threshold — ' + money(r.remaining) + ' to go. Plan registration before you cross it.'; }
+    else { pill = '<span class="pill ok">Below threshold</span>'; msg = 'At ' + r.pct + '% of the ' + money(threshold) + ' threshold — ' + money(r.remaining) + ' to go.'; }
     if (r.state && r.state.nexusNote && r.status !== 'no-state-sales-tax') msg += ' (' + r.state.name + ' ' + r.state.nexusNote + '.)';
-    return '<div style="margin-top:14px"><b>' + esc(r.state ? r.state.name : '?') + '</b> · ' + money(r.sales) + ' sold ' + pill +
+    return '<div style="margin-top:14px" data-nexus-row="' + esc(r.state ? r.state.code : '') + '"><b>' + esc(r.state ? r.state.name : '?') + '</b> · ' + money(r.sales) + ' sold ' + pill +
       ' <button class="small-btn" data-del-nexus="' + esc(r.state ? r.state.code : '') + '">Remove</button>' +
       '<div class="bar"><i style="width:' + Math.min(100, r.pct) + '%"></i></div>' +
       '<p class="small">' + esc(msg) + '</p></div>';
@@ -828,8 +1084,10 @@ function renderChecklist() {
       : '<span class="pill bad">Not ready yet</span>') +
     ' <b>' + score.pct + '%</b> · ' + score.done + ' of ' + score.total + ' documents ready</p>' +
     checklist.map(function (item, i) {
-      return '<div class="check-item"><input type="checkbox" id="chk' + i + '" data-check="' + i + '"' + (item.done ? ' checked' : '') +
-        '><label for="chk' + i + '">' + esc(item.label) + '</label></div>';
+      return '<div class="check-item" data-check-row="' + i + '"><input type="checkbox" id="chk' + i + '" data-check="' + i + '"' + (item.done ? ' checked' : '') +
+        '><label for="chk' + i + '">' + esc(item.label) +
+        (/^Receipts/.test(item.label) ? ' <span class="small">(auto — from the expense vault, live on both sides)</span>' : '') +
+        '</label></div>';
     }).join('') +
     (score.missing.length ? '<p class="small">Still missing: ' + esc(score.missing.join(', ')) + '.</p>' : '');
 }
@@ -837,7 +1095,7 @@ function renderChecklist() {
 function renderAll() {
   renderVault(); renderDeductions(); renderOwner(); renderDeadlines();
   renderContractors(); renderSales(); renderNexus(); renderPayroll(); renderChecklist();
-  renderAudit();
+  renderAudit(); renderSync();
 }
 
 /* ---------- events ---------- */
@@ -855,6 +1113,19 @@ var editingExpense = -1;
 function expenseLabel(e) {
   return e.category + ' — ' + e.purpose + ' (' + e.date + (e.hasReceipt ? ', receipt on file' : ', NO receipt') + ')';
 }
+/* Che Hu's moment: the owner uploads the missing receipt. The event
+   reaches the accountant live, the receipts checklist item flips, and
+   both sides see the same new readiness score — no reload. */
+function uploadReceipt(idx, actor) {
+  var e = expenses[idx];
+  if (!e || e.hasReceipt) return false;
+  e.hasReceipt = true;
+  save();
+  renderVault(); renderOwner();
+  logAudit('receipt-uploaded', 'expense', expenseLabel(e),
+    'no receipt', 'receipt on file', actor, e.id);
+  return true;
+}
 $('addExpenseBtn').addEventListener('click', function () {
   var amount = parseFloat($('expAmount').value);
   if (!isFinite(amount) || amount <= 0) { alert('Enter an expense amount greater than zero.'); return; }
@@ -867,15 +1138,17 @@ $('addExpenseBtn').addEventListener('click', function () {
   };
   if (editingExpense >= 0 && expenses[editingExpense]) {
     var old = expenses[editingExpense];
+    entry.id = old.id || newExpenseId();
     expenses[editingExpense] = entry;
     logAudit('edited', 'expense', 'Expense edited: ' + expenseLabel(entry),
       money(Math.max(0, parseFloat(old.amount) || 0)) + ' · ' + expenseLabel(old),
-      money(amount) + ' · ' + expenseLabel(entry));
+      money(amount) + ' · ' + expenseLabel(entry), null, entry.id);
     editingExpense = -1;
     $('addExpenseBtn').textContent = 'Add expense';
   } else {
+    entry.id = newExpenseId();
     expenses.push(entry);
-    logAudit('added', 'expense', 'Expense added: ' + expenseLabel(entry), null, money(amount));
+    logAudit('added', 'expense', 'Expense added: ' + expenseLabel(entry), null, money(amount), null, entry.id);
   }
   save('cinf-us-v2-expenses', expenses);
   $('expAmount').value = ''; $('expPurpose').value = '';
@@ -905,10 +1178,24 @@ document.addEventListener('click', function (ev) {
     $('addExpenseBtn').textContent = 'Save edited expense';
     $('expAmount').focus();
   }
+  if (t.getAttribute('data-receipt-expense') !== null) {
+    uploadReceipt(parseInt(t.getAttribute('data-receipt-expense'), 10), null);
+  }
+  if (t.getAttribute('data-jump-entity') !== null) {
+    jumpToEvent(CinfSync.createEvent({
+      actor: 'system', action: 'changed',
+      entity: t.getAttribute('data-jump-entity'),
+      ref: t.getAttribute('data-jump-ref')
+    }));
+  }
+  if (t.getAttribute('data-feed-jump') !== null) {
+    var feedEvent = liveEvents[parseInt(t.getAttribute('data-feed-jump'), 10)];
+    if (feedEvent) jumpToEvent(feedEvent);
+  }
   if (t.getAttribute('data-del-expense') !== null) {
     var removed = expenses.splice(parseInt(t.getAttribute('data-del-expense'), 10), 1)[0];
     if (removed) logAudit('deleted', 'expense', 'Expense deleted: ' + expenseLabel(removed),
-      money(Math.max(0, parseFloat(removed.amount) || 0)), null);
+      money(Math.max(0, parseFloat(removed.amount) || 0)), null, null, removed.id);
     editingExpense = -1; $('addExpenseBtn').textContent = 'Add expense';
     save('cinf-us-v2-expenses', expenses); renderVault(); renderOwner();
   }
@@ -916,7 +1203,7 @@ document.addEventListener('click', function (ev) {
     var gone = contractors.splice(parseInt(t.getAttribute('data-del-contractor'), 10), 1)[0];
     if (gone) logAudit('deleted', 'contractor', 'Contractor removed: ' + gone.name +
       (gone.hasW9 ? ' (W-9 was on file)' : ' (no W-9)'),
-      money(Math.max(0, parseFloat(gone.paid) || 0)) + ' paid', null);
+      money(Math.max(0, parseFloat(gone.paid) || 0)) + ' paid', null, null, gone.name);
     save('cinf-us-v2-contractors', contractors); renderContractors();
   }
   if (t.getAttribute('data-del-nexus') !== null) {
@@ -924,7 +1211,7 @@ document.addEventListener('click', function (ev) {
     var tracked = nexusEntries.filter(function (e) { return e.code === code; })[0];
     nexusEntries = nexusEntries.filter(function (e) { return e.code !== code; });
     if (tracked) logAudit('removed', 'nexus', 'Nexus tracking removed: ' + code,
-      money(Math.max(0, parseFloat(tracked.sales) || 0)) + ' sold into state', null);
+      money(Math.max(0, parseFloat(tracked.sales) || 0)) + ' sold into state', null, null, code);
     save('cinf-us-v2-nexus', nexusEntries); renderNexus();
   }
 });
@@ -937,7 +1224,8 @@ document.addEventListener('change', function (ev) {
     save('cinf-us-v2-checklist', checklist); renderChecklist();
     logAudit(t.checked ? 'checked' : 'unchecked', 'checklist',
       'Checklist: "' + item.label + '" marked ' + (t.checked ? 'ready' : 'missing'),
-      t.checked ? 'missing' : 'ready', t.checked ? 'ready' : 'missing');
+      t.checked ? 'missing' : 'ready', t.checked ? 'ready' : 'missing',
+      null, t.getAttribute('data-check'));
   }
 });
 $('addContractorBtn').addEventListener('click', function () {
@@ -947,7 +1235,7 @@ $('addContractorBtn').addEventListener('click', function () {
   if (!isFinite(paid) || paid < 0) { alert('Enter how much you paid this contractor this year.'); return; }
   contractors.push({ name: name, paid: paid, hasW9: $('conW9').checked });
   logAudit('added', 'contractor', 'Contractor added: ' + name +
-    ($('conW9').checked ? ' (W-9 on file)' : ' (no W-9 yet)'), null, money(paid) + ' paid');
+    ($('conW9').checked ? ' (W-9 on file)' : ' (no W-9 yet)'), null, money(paid) + ' paid', null, name);
   save('cinf-us-v2-contractors', contractors);
   $('conName').value = ''; $('conPaid').value = ''; $('conW9').checked = false;
   renderContractors();
@@ -958,11 +1246,11 @@ $('addNexusBtn').addEventListener('click', function () {
   var existing = nexusEntries.filter(function (e) { return e.code === code; })[0];
   if (existing) {
     logAudit('edited', 'nexus', 'Nexus sales updated: ' + code,
-      money(Math.max(0, parseFloat(existing.sales) || 0)), money(sales));
+      money(Math.max(0, parseFloat(existing.sales) || 0)), money(sales), null, code);
     existing.sales = sales;
   } else {
     nexusEntries.push({ code: code, sales: sales });
-    logAudit('added', 'nexus', 'Nexus tracking added: ' + code, null, money(sales) + ' sold into state');
+    logAudit('added', 'nexus', 'Nexus tracking added: ' + code, null, money(sales) + ' sold into state', null, code);
   }
   save('cinf-us-v2-nexus', nexusEntries);
   renderNexus();
@@ -1158,6 +1446,7 @@ function enterApp(nextMode) {
   renderInvite();
   renderSecurity();
   applyScope();
+  initSyncChannel();
   resetAutoLock();
   window.scrollTo(0, 0);
 }

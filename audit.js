@@ -34,13 +34,19 @@
   }
 
   function entryHash(e) {
-    return fnv1a([e.seq, e.at, e.actor, e.action, e.entity, e.summary,
+    var base = [e.seq, e.at, e.actor, e.action, e.entity, e.summary,
       e.before == null ? '' : e.before, e.after == null ? '' : e.after,
-      e.prevHash].join('|'));
+      e.prevHash].join('|');
+    /* v0.5: ref (the exact expense/item an entry points at, for the
+       live-sync jump) joins the hash only when present, so entries
+       written before v0.5 keep verifying exactly as before. */
+    return fnv1a(e.ref ? base + '|ref:' + e.ref : base);
   }
 
   /* Append one entry. Returns the new log (input log is not mutated).
-     input: { actor, action, entity, summary, before, after, at }.
+     input: { actor, action, entity, summary, before, after, at, ref }.
+     ref identifies the exact expense/item the entry points at, so the
+     live-sync notice and the trail can jump straight to it (v0.5).
      Unknown actors become 'system'; the log is capped at MAX_ENTRIES,
      oldest entries dropped first (the chain restarts from the kept head,
      whose prevHash then points outside the kept window). */
@@ -57,6 +63,7 @@
       summary: cleanText(input.summary || '', 300),
       before: input.before == null ? null : cleanText(input.before, 200),
       after: input.after == null ? null : cleanText(input.after, 200),
+      ref: input.ref == null ? null : cleanText(input.ref, 80),
       prevHash: prev ? prev.hash : 'GENESIS'
     };
     entry.hash = entryHash(entry);
