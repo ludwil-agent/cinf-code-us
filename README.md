@@ -14,30 +14,53 @@ share, revocable at any time.
 
 - **Owner dashboard** — sole proprietor / single-member LLC estimate:
   Schedule C net profit → Schedule SE self-employment tax (15.3% on 92.35% of
-  profit, 2026 Social Security wage base $184,500) → Form 1040 federal income
-  tax with the official **2026 brackets and standard deduction**
-  (IRS Rev. Proc. 2025-32: $16,100 single / $32,200 married filing jointly /
-  $24,150 head of household).
-- **Quarterly estimated-tax plan** — four Form 1040-ES payments with the real
-  2026 due dates (Apr 15, Jun 15, Sep 15, 2026 and Jan 15, 2027) and the
-  safe-harbor rule explained.
+  profit, 2026 Social Security wage base $184,500, coordinated with W-2 wages)
+  → Form 1040 federal income tax with the official **2026 brackets and
+  standard deduction** (IRS Rev. Proc. 2025-32: $16,100 single / $32,200
+  married filing jointly / $24,150 head of household), including the
+  **QBI deduction** estimate (Section 199A: 20%, 2026 thresholds
+  $201,750 / $403,500, $400 minimum). A Schedule C loss stays visible.
+- **Expense vault** — log expenses by Schedule C category, flag missing
+  receipts (only 15.2% of owners deduct everything they are entitled to),
+  export CSV for your accountant. The vault feeds the dashboard live.
+- **Deductions owners forget** — 2026 mileage with **two official rates**
+  (72.5¢/mile Jan–Jun, 76¢ Jul–Dec) plus parking/tolls, and the IRS
+  simplified home-office option ($5/sq ft, max 300 sq ft).
+- **Quarterly estimated-tax plan + safe harbor** — four Form 1040-ES payments
+  with the real 2026 due dates, and the safe-harbor calculator: 90% of this
+  year vs. 100%/110% of last year, minus withholding.
+- **Deadlines & late penalties** — 2026/2027 calendar plus failure-to-file
+  (5%/month) and failure-to-pay (0.5%/month) estimator, combined cap 47.5%.
+- **Tax reserve planner** — how much to set aside per week/month so the next
+  estimated payment is covered instead of spent from operations.
+- **Contractors & Form 1099-NEC** — tracker for the new **$2,000 threshold**
+  for 2026 payments (due February 1, 2027), with W-9 status and alerts.
 - **Sales tax by state** — 2026 state base rates (Tax Foundation) for major
   states, with average combined state+local rates where published, and an
   honest warning that the exact rate depends on the delivery address.
-- **Economic nexus tracker** — since *South Dakota v. Wayfair* (2018), selling
-  past a state's threshold ($100,000 in most states; $500,000 in CA/TX/NY)
-  creates a duty to collect that state's sales tax.
-- **Payroll cost** — employer share of FICA (6.2% + 1.45%).
-- **Accountant invite area** — owner-generated invite link with role and
-  sharing choices (demo, generated locally in the browser).
+- **Multi-state economic nexus tracker** — since *South Dakota v. Wayfair*
+  (2018), selling past a state's threshold ($100,000 in most states;
+  $500,000 in CA/TX/NY) creates a duty to collect that state's sales tax.
+  Track every state at once, with approaching/threshold alerts.
+- **Payroll cost & deposit penalties** — employer share of FICA
+  (6.2% + 1.45%) plus the failure-to-deposit penalty tiers (2%/5%/10%/15%).
+- **Accountant readiness checklist** — document checklist with a readiness
+  score and an exportable package, because chasing client documents is the
+  #1 bottleneck for accounting firms.
+- **Accountant invite area** — owner-generated invite with role and sharing
+  choices, a strong random code, 7-day expiry and revocation (demo, stored
+  locally in the browser).
 
 ## Honest limits
 
 This is an **educational estimator, not a filing product**. It does not file
-returns, does not replace a CPA, and currently ignores tax credits, the QBI
-deduction, state income tax, Additional Medicare Tax, depreciation and
-inventory. If a rate is not in our dataset, the demo shows nothing rather
-than inventing one.
+returns, does not replace a CPA, and currently ignores tax credits, capital
+gains, state income tax, Additional Medicare Tax, depreciation and
+inventory. The QBI estimate is simplified: above the 2026 threshold the
+wage/property limits and specified-service exclusion phase in (Form 8995-A)
+and are flagged, not modeled. If a rate is not in our dataset, the demo
+shows nothing rather than inventing one. Everything you type stays in your
+browser (localStorage).
 
 ## American engines we want to build on
 
@@ -79,13 +102,17 @@ Static site, no build step: open `index.html` or serve the folder.
 Tax logic lives in `tax.js` (browser + Node). Tests:
 
 ```bash
-node tests/tax.test.js   # 39 assertions, incl. published SE-tax example
+node tests/tax.test.js   # 109 assertions, incl. published SE-tax example
 ```
 
 ## Sources
 
 - IRS Rev. Proc. 2025-32 — 2026 brackets and standard deduction.
 - IRS Schedule SE / Form 1040-ES — self-employment tax and quarterly dates.
+- IRS Notice 2026-10 / Announcement 2026-11 — 2026 mileage rates (72.5¢ / 76¢).
+- Section 199A guidance — QBI thresholds and $400 minimum for 2026.
+- Form 1099-NEC threshold for 2026 payments: $2,000 (One Big Beautiful Bill Act).
+- QuickBooks/Intuit, Avalara, Financial Cents — owner/accountant pain research.
 - Tax Foundation, *State and Local Sales Tax Rates, 2026*.
 - SBA Office of Advocacy, *2025 Small Business Profile*.
 - NASBA / BLS — CPA and accountant counts.

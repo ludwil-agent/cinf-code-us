@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CINF CODE US — Owner + Accountant, One Tax Workspace</title>
-<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace. 2026 federal estimate, sales tax by state, quarterly plan, nexus tracker.">
+<meta name="description" content="Open-source prototype: a small business owner and their CPA/bookkeeper share one tax workspace. 2026 federal estimate with QBI, expense vault, mileage, 1099 tracker, safe harbor, sales tax, nexus, reserve planner and an accountant readiness checklist.">
 <style>
 :root{--ink:#14213d;--gold:#c9a227;--paper:#f7f5ef;--card:#fff;--muted:#5b6472;--green:#1d6f4e;--red:#b3261e;--line:#e3ded0}
 *{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink)}
@@ -19,9 +19,13 @@ main{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(20,33,61,.06)}
 .card h2{margin:0 0 4px;font-size:22px}.card .sub{color:var(--muted);font-size:14px;margin:0 0 16px;line-height:1.45}
 label{display:block;font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
+label.check{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
 input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;background:#fdfcf8}
+input[type=checkbox]{width:auto}
 button{background:var(--ink);color:#fff;border:0;border-radius:999px;padding:12px 22px;font-size:15px;cursor:pointer;margin-top:16px;font-family:inherit}
 button:hover{background:#22355f}button.gold{background:var(--gold);color:#14213d;font-weight:bold}
+button.small-btn{padding:5px 12px;font-size:13px;margin-top:0}
+button.danger{background:var(--red)}
 .rows{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
 .row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}
 .row b{white-space:nowrap}.row.total{font-size:19px;border-top:2px solid var(--ink);margin-top:8px;padding-top:10px}
@@ -30,13 +34,16 @@ button:hover{background:#22355f}button.gold{background:var(--gold);color:#14213d
 .bar{height:10px;background:#eee7d4;border-radius:999px;overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:var(--gold);border-radius:999px;transition:width .3s}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
-th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 td:last-child,th:last-child{text-align:right}
 .small{font-size:13px;color:var(--muted);line-height:1.5}
 .engines li{margin-bottom:12px;line-height:1.5;font-size:15px}
 a{color:#1d4e9e}
 footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40px;line-height:1.6}
 .invite-box{background:#f2efe4;border:1px dashed var(--gold);border-radius:12px;padding:14px;margin-top:14px;word-break:break-all;font-size:14px;display:none}
+.check-item{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.check-item label{margin:0;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);cursor:pointer}
+@media print{header,footer,button{display:none}}
 </style>
 </head>
 <body>
@@ -44,73 +51,141 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
   <div class="mark">Open source · Built in the open</div>
   <h1>CINF CODE <span style="color:var(--gold)">US</span></h1>
   <p>The owner and the accountant in the same app. A small business owner runs the numbers all year; their CPA or bookkeeper joins <b>only by the owner's invite</b> and sees exactly what the owner shares.</p>
-  <span class="badge">Prototype v0.1 · Tax year 2026 · English only</span>
+  <span class="badge">Prototype v0.2 · Tax year 2026 · English only</span>
 </header>
 <main>
-  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns, does not replace a CPA, and ignores credits, the QBI deduction, state income tax and Additional Medicare Tax. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. Help us design the real engines on GitHub.</div>
+  <div class="notice"><b>Honest limits:</b> this is an educational <b>estimator</b>, not a filing product. It does not file returns and does not replace a CPA. It now includes the QBI deduction estimate, mileage, home office, 1099 tracking, safe harbor, penalties and a tax-reserve planner — but still ignores credits, capital gains, state income tax, Additional Medicare Tax, depreciation and inventory. Federal figures use the official 2026 brackets and standard deduction (IRS Rev. Proc. 2025-32). Sales-tax rates are state base rates — your real rate varies by city and county. Everything you type stays in your browser (localStorage). Help us design the real engines on GitHub.</div>
 
   <div class="grid">
     <section class="card" id="owner">
       <h2>🏪 Owner dashboard</h2>
-      <p class="sub">Sole proprietor / single-member LLC: Schedule C profit → Schedule SE → Form 1040, estimated live.</p>
-      <label>Business name</label><input id="biz" value="Maple Street Bakery">
-      <label>Filing status</label>
+      <p class="sub">Sole proprietor / single-member LLC: Schedule C profit → Schedule SE → Form 1040, estimated live. The expense vault, mileage and home office below feed straight into this estimate.</p>
+      <label for="biz">Business name</label><input id="biz" value="Maple Street Bakery">
+      <label for="status">Filing status</label>
       <select id="status">
         <option value="single">Single</option>
         <option value="married_joint">Married filing jointly</option>
         <option value="head_household">Head of household</option>
         <option value="married_separate">Married filing separately</option>
       </select>
-      <label>Gross receipts 2026 ($)</label><input id="gross" type="number" value="180000" min="0">
-      <label>Business expenses ($)</label><input id="expenses" type="number" value="80000" min="0">
-      <label>Other income, e.g. W-2 wages ($)</label><input id="other" type="number" value="0" min="0">
+      <label for="gross">Gross receipts 2026 ($)</label><input id="gross" type="number" value="180000" min="0">
+      <label for="expenses">Other business expenses, outside the vault ($)</label><input id="expenses" type="number" value="73012" min="0">
+      <label for="w2">W-2 wages from a job ($)</label><input id="w2" type="number" value="0" min="0">
+      <label for="other">Other income ($)</label><input id="other" type="number" value="0">
       <div class="rows" id="ownerOut"></div>
+    </section>
+
+    <section class="card" id="vault">
+      <h2>🧾 Expense vault</h2>
+      <p class="sub">Only 15.2% of owners deduct everything they are entitled to, and about 70% lose a receipt at least once a month (QuickBooks research). Log it when it happens, flag what has no receipt, export it for your accountant.</p>
+      <label for="expDate">Date</label><input id="expDate" type="date">
+      <label for="expCategory">Schedule C category</label><select id="expCategory"></select>
+      <label for="expAmount">Amount ($)</label><input id="expAmount" type="number" min="0" placeholder="0.00">
+      <label for="expPurpose">Purpose</label><input id="expPurpose" placeholder="e.g. flour and yeast delivery">
+      <label class="check" for="expReceipt"><input type="checkbox" id="expReceipt" checked> I have the receipt</label>
+      <button class="gold" id="addExpenseBtn">Add expense</button>
+      <button id="exportCsvBtn">Export CSV for accountant</button>
+      <div id="vaultOut"></div>
+    </section>
+
+    <section class="card" id="deductions">
+      <h2>🚗 Deductions owners forget</h2>
+      <p class="sub">2026 has <b>two</b> official mileage rates: 72.5¢/mile Jan–Jun and 76¢/mile Jul–Dec (IRS Notice 2026-10), plus parking and tolls. Home office simplified: $5/sq ft, max 300 sq ft, regular and exclusive use.</p>
+      <label for="milesH1">Business miles Jan–Jun 2026</label><input id="milesH1" type="number" value="1200" min="0">
+      <label for="milesH2">Business miles Jul–Dec 2026</label><input id="milesH2" type="number" value="800" min="0">
+      <label for="tolls">Parking and tolls ($)</label><input id="tolls" type="number" value="60" min="0">
+      <label for="homeOffice">Home office (sq ft, exclusive use)</label><input id="homeOffice" type="number" value="120" min="0">
+      <div class="rows" id="deductionsOut"></div>
     </section>
 
     <section class="card" id="quarterly">
       <h2>🗓️ Quarterly estimated taxes</h2>
-      <p class="sub">No employer withholds for you, so the IRS expects pay-as-you-go payments (Form 1040-ES). Safe harbor: 90% of this year's tax or 100% of last year's.</p>
+      <p class="sub">No employer withholds for you, so the IRS expects pay-as-you-go payments (Form 1040-ES). Safe harbor: 90% of this year's tax, or 100% of last year's (110% if last year's AGI was over $150,000).</p>
+      <label for="priorTax">Last year's total tax ($)</label><input id="priorTax" type="number" value="24000" min="0">
+      <label for="priorAgi">Last year's AGI ($)</label><input id="priorAgi" type="number" value="95000" min="0">
+      <label for="withholding">Withholding this year, e.g. from W-2 ($)</label><input id="withholding" type="number" value="0" min="0">
       <div id="quarterOut"></div>
       <p class="small">Generally required when you expect to owe $1,000 or more after withholding and credits. State estimates are separate — most states have their own vouchers.</p>
+    </section>
+
+    <section class="card" id="deadlines">
+      <h2>⏰ Deadlines &amp; late penalties</h2>
+      <p class="sub">Failure-to-file is 5%/month (cap 25%), failure-to-pay 0.5%/month (cap 25%) — combined up to 47.5%, plus interest.</p>
+      <div id="deadlineOut"></div>
+      <label for="penTaxDue">Tax due ($)</label><input id="penTaxDue" type="number" value="10000" min="0">
+      <label for="penMonthsFile">Months late filing</label><input id="penMonthsFile" type="number" value="3" min="0">
+      <label for="penMonthsPay">Months late paying</label><input id="penMonthsPay" type="number" value="3" min="0">
+      <div class="rows" id="penaltyOut"></div>
+    </section>
+
+    <section class="card" id="reserve">
+      <h2>🏦 Tax reserve planner</h2>
+      <p class="sub">The classic trap: tax money sits in the operating account and gets spent before the IRS asks. Reserve a slice of every dollar of profit, in a separate account.</p>
+      <label for="reserved">Already reserved ($)</label><input id="reserved" type="number" value="3000" min="0">
+      <label for="weeks">Weeks until the next payment</label><input id="weeks" type="number" value="10" min="0">
+      <div class="rows" id="reserveOut"></div>
+    </section>
+
+    <section class="card" id="contractors">
+      <h2>📄 Contractors &amp; Form 1099-NEC</h2>
+      <p class="sub">The rule changed: for 2026 payments, Form 1099-NEC is required at <b>$2,000+</b> per contractor (was $600), due February 1, 2027. Collect the W-9 <i>before</i> you pay — chasing it in January is the painful part.</p>
+      <label for="conName">Contractor name</label><input id="conName" placeholder="e.g. Alex Rivera, web design">
+      <label for="conPaid">Paid this year ($)</label><input id="conPaid" type="number" min="0" placeholder="0">
+      <label class="check" for="conW9"><input type="checkbox" id="conW9"> W-9 on file</label>
+      <button class="gold" id="addContractorBtn">Add contractor</button>
+      <div id="contractorOut"></div>
     </section>
 
     <section class="card" id="sales">
       <h2>🧾 Sales tax by state</h2>
       <p class="sub">There is no federal sales tax. 45 states charge their own, and cities/counties add on top — the state base rate is only the floor.</p>
-      <label>State</label><select id="state"></select>
-      <label>Sale amount ($)</label><input id="saleAmt" type="number" value="250" min="0">
-      <label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="useAvg" style="width:auto"> Use average combined rate (state + local) where available</label>
+      <label for="state">State</label><select id="state"></select>
+      <label for="saleAmt">Sale amount ($)</label><input id="saleAmt" type="number" value="250" min="0">
+      <label class="check" for="useAvg"><input type="checkbox" id="useAvg"> Use average combined rate (state + local) where available</label>
       <div class="rows" id="salesOut"></div>
     </section>
 
     <section class="card" id="nexus">
-      <h2>📍 Economic nexus tracker</h2>
-      <p class="sub">Since <i>South Dakota v. Wayfair</i> (2018), selling into a state past its threshold creates a duty to collect that state's sales tax — even with no office there. Most states: $100,000. CA/TX/NY: $500,000.</p>
-      <label>State you sell into</label><select id="nexusState"></select>
-      <label>Your sales into that state this year ($)</label><input id="nexusSales" type="number" value="76000" min="0">
+      <h2>📍 Economic nexus, every state</h2>
+      <p class="sub">Since <i>South Dakota v. Wayfair</i> (2018), selling into a state past its threshold creates a duty to collect that state's sales tax — even with no office there. Most states: $100,000. CA/TX/NY: $500,000. 72% of businesses call online sales-tax law complex or confusing (Avalara).</p>
+      <label for="nexusState">State you sell into</label><select id="nexusState"></select>
+      <label for="nexusSales">Your sales into that state this year ($)</label><input id="nexusSales" type="number" value="76000" min="0">
+      <button class="gold" id="addNexusBtn">Track this state</button>
       <div id="nexusOut"></div>
     </section>
 
     <section class="card" id="payroll">
-      <h2>👥 Payroll cost (employer share)</h2>
-      <p class="sub">Hiring? The employer pays half of FICA: 6.2% Social Security (up to the 2026 wage base of $184,500 per employee) + 1.45% Medicare. FUTA and state unemployment are extra.</p>
-      <label>Annual wages per employee ($)</label><input id="wages" type="number" value="45000" min="0">
-      <label>Employees</label><input id="employees" type="number" value="3" min="0">
+      <h2>👥 Payroll cost &amp; deposit penalties</h2>
+      <p class="sub">Hiring? The employer pays half of FICA: 6.2% Social Security (up to the 2026 wage base of $184,500 per employee) + 1.45% Medicare. FUTA and state unemployment are extra. Depositing late costs 2%–15% — and withheld employee tax can become the owner's personal debt.</p>
+      <label for="wages">Annual wages per employee ($)</label><input id="wages" type="number" value="45000" min="0">
+      <label for="employees">Employees</label><input id="employees" type="number" value="3" min="0" step="1">
+      <label for="depositAmt">Payroll tax deposit ($)</label><input id="depositAmt" type="number" value="5000" min="0">
+      <label for="depositDays">Days late</label><input id="depositDays" type="number" value="10" min="0">
+      <label class="check" for="depositNotice"><input type="checkbox" id="depositNotice"> After IRS notice</label>
       <div class="rows" id="payrollOut"></div>
+    </section>
+
+    <section class="card" id="checklist">
+      <h2>✅ Accountant readiness checklist</h2>
+      <p class="sub">Chasing client documents is the #1 bottleneck for accounting firms (64%, Financial Cents 2025). Arrive ready: check off what you have, see your readiness score, export the package.</p>
+      <div id="checklistOut"></div>
+      <button class="gold" id="exportPackageBtn">Export package for accountant</button>
+      <button id="printBtn">Print</button>
     </section>
 
     <section class="card" id="accountant">
       <h2>🤝 Accountant area — invite only</h2>
       <p class="sub">The heart of CINF CODE: the CPA/bookkeeper never gets in on their own. The owner sends an invite, chooses what to share, and can revoke it anytime.</p>
-      <label>Accountant email</label><input id="acctEmail" type="email" placeholder="cpa@example.com">
-      <label>Role</label>
+      <label for="acctEmail">Accountant email</label><input id="acctEmail" type="email" placeholder="cpa@example.com">
+      <label for="acctRole">Role</label>
       <select id="acctRole"><option>CPA</option><option>Bookkeeper</option><option>Enrolled Agent</option><option>Tax preparer</option></select>
-      <label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="shareBooks" checked style="width:auto"> Share books (income &amp; expenses)</label>
-      <label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="shareTax" checked style="width:auto"> Share tax estimates &amp; quarterly plan</label>
-      <label style="text-transform:none;letter-spacing:0"><input type="checkbox" id="shareSales" style="width:auto"> Share sales-tax / nexus data</label>
+      <label class="check" for="shareBooks"><input type="checkbox" id="shareBooks" checked> Share books (income &amp; expenses)</label>
+      <label class="check" for="shareTax"><input type="checkbox" id="shareTax" checked> Share tax estimates &amp; quarterly plan</label>
+      <label class="check" for="shareSales"><input type="checkbox" id="shareSales"> Share sales-tax / nexus data</label>
       <button class="gold" id="inviteBtn">Create invite link</button>
+      <button class="danger" id="revokeBtn" style="display:none">Revoke invite</button>
       <div class="invite-box" id="inviteBox"></div>
-      <p class="small">Demo only: the link is generated locally in your browser. The real product needs accounts, encryption and an audit trail — that's exactly what we want to design with you.</p>
+      <p class="small">Demo only: the invite is generated and stored locally in your browser, with a strong random code, a 7-day expiry and real revocation in this browser. The real product needs accounts, encryption and an audit trail — that's exactly what we want to design with you.</p>
     </section>
   </div>
 
@@ -133,9 +208,48 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 16px 40p
 <script src="tax.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
-var money = function (n) { return '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); };
+var money = function (n) { return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); };
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 function row(label, value, cls) { return '<div class="row ' + (cls||'') + '"><span>' + label + '</span><b>' + value + '</b></div>'; }
+function load(key, fallback) {
+  try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+}
+function save(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+function download(filename, text) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'}));
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+}
 
+/* ---------- state (browser only) ---------- */
+var expenses = load('cinf-us-v2-expenses', [
+  { date: '2026-01-12', category: 'Supplies', amount: 2850, purpose: 'Flour, yeast and packaging', hasReceipt: true },
+  { date: '2026-02-03', category: 'Utilities', amount: 1240, purpose: 'Oven gas and electricity', hasReceipt: true },
+  { date: '2026-02-18', category: 'Repairs and maintenance', amount: 760, purpose: 'Mixer repair (cash)', hasReceipt: false }
+]);
+var contractors = load('cinf-us-v2-contractors', [
+  { name: 'Alex Rivera — web design', paid: 2400, hasW9: false },
+  { name: 'Sam Chen — photography', paid: 900, hasW9: true }
+]);
+var nexusEntries = load('cinf-us-v2-nexus', [
+  { code: 'FL', sales: 76000 }, { code: 'TX', sales: 400000 }
+]);
+var CHECKLIST_ITEMS = [
+  'Bank and credit-card statements', 'Receipts / expense log', 'Mileage log',
+  'W-9s from contractors', '1099s received', 'Sales-tax filings',
+  'Payroll reports', 'Prior-year tax return', 'Home-office measurements',
+  'Estimated-tax payment receipts'
+];
+var checklist = load('cinf-us-v2-checklist', CHECKLIST_ITEMS.map(function (label, i) {
+  return { label: label, done: i < 4 };
+}));
+
+/* ---------- selects ---------- */
 var stateSel = $('state'), nexusSel = $('nexusState');
 CinfTax.STATES.forEach(function (s) {
   var label = s.name + (s.rate === null ? ' (base rate not in demo dataset)' : ' — ' + s.rate + '% base');
@@ -143,27 +257,139 @@ CinfTax.STATES.forEach(function (s) {
   nexusSel.add(new Option(s.name, s.code));
 });
 stateSel.value = 'CA'; nexusSel.value = 'FL';
+CinfTax.SCHEDULE_C_CATEGORIES.forEach(function (c) { $('expCategory').add(new Option(c, c)); });
+$('expCategory').value = 'Supplies';
+
+/* ---------- renders ---------- */
+var lastEstimate = null;
+
+function deductions() {
+  return {
+    vault: CinfTax.summarizeExpenses(expenses),
+    mileage: CinfTax.mileageDeduction($('milesH1').value, $('milesH2').value, $('tolls').value),
+    home: CinfTax.homeOfficeSimplified($('homeOffice').value)
+  };
+}
 
 function renderOwner() {
+  var d = deductions();
+  var otherExpenses = Math.max(0, parseFloat($('expenses').value) || 0);
+  var totalExpenses = otherExpenses + d.vault.total + d.mileage.total + d.home.deduction;
   var est = CinfTax.estimateOwner({
-    grossReceipts: $('gross').value, expenses: $('expenses').value,
-    otherIncome: $('other').value, filingStatus: $('status').value
+    grossReceipts: $('gross').value, expenses: totalExpenses,
+    w2Wages: $('w2').value, otherIncome: $('other').value,
+    filingStatus: $('status').value
   });
-  $('ownerOut').innerHTML =
+  lastEstimate = est;
+  var html = '';
+  if (est.isLoss) html += '<p><span class="pill bad">Schedule C loss</span></p><p class="small">Expenses exceed receipts. The loss flows into AGI below — it is not hidden. Loss limits (hobby-loss, at-risk, excess-business-loss) are not modeled; talk to your CPA.</p>';
+  html +=
+    row('Other expenses (outside vault)', money(otherExpenses)) +
+    row('Expense vault total', money(d.vault.total)) +
+    row('Mileage + tolls/parking', money(d.mileage.total)) +
+    row('Home office (simplified)', money(d.home.deduction)) +
+    row('Total business expenses', money(totalExpenses)) +
     row('Net profit (Schedule C)', money(est.netProfit)) +
     row('Self-employment tax 15.3% (Schedule SE)', money(est.seTax.total)) +
     row('Half of SE tax deducted', '− ' + money(est.seTax.halfDeduction)) +
     row('Adjusted gross income', money(est.agi)) +
     row('Standard deduction 2026', '− ' + money(est.standardDeduction)) +
+    row('Taxable income before QBI', money(est.taxableBeforeQbi)) +
+    row('QBI deduction (20%, Section 199A)', '− ' + money(est.qbi.deduction)) +
     row('Taxable income', money(est.taxableIncome)) +
     row('Federal income tax (marginal ' + Math.round(est.marginalRate*100) + '%)', money(est.incomeTax)) +
     row('Total federal estimate', money(est.totalFederal), 'total') +
     row('Effective rate on profit', est.effectiveRate + '%');
-  $('quarterOut').innerHTML = '<table><tr><th>Payment</th><th>Due</th><th>Covers</th><th>Amount</th></tr>' +
+  if (est.qbi.aboveThreshold) html += '<p class="small"><span class="pill warn">QBI above threshold</span> Taxable income is over the 2026 QBI threshold (' + money(est.qbi.threshold) + '): wage/property limits and the specified-service exclusion phase in (Form 8995-A). This estimate may overstate the deduction.</p>';
+  if (est.qbi.minimumApplied) html += '<p class="small">The $400 QBI minimum deduction was applied.</p>';
+  $('ownerOut').innerHTML = html;
+
+  var sh = CinfTax.safeHarbor(est.totalFederal, $('priorTax').value, $('priorAgi').value, $('withholding').value, $('status').value);
+  $('quarterOut').innerHTML =
+    '<table><tr><th>Payment</th><th>Due</th><th>Covers</th><th>Amount</th></tr>' +
     est.quarterly.map(function (q) {
       return '<tr><td>' + q.label + '</td><td>' + q.due + '</td><td>' + q.covers + '</td><td><b>' + money(q.amount) + '</b></td></tr>';
+    }).join('') + '</table>' +
+    '<div class="rows">' +
+    row('Safe harbor: 90% of this year', money(sh.ninetyPercentCurrent)) +
+    (sh.priorYearOption !== null ? row('Safe harbor: ' + Math.round(sh.priorYearRate*100) + '% of last year', money(sh.priorYearOption)) : '') +
+    row('Required to avoid penalty (' + sh.basis + ' basis)', money(sh.requiredTotal)) +
+    row('Minus withholding', '− ' + money(sh.withholding)) +
+    row('Still to pay in estimates', money(sh.stillNeeded), 'total') +
+    row('Per quarter (safe harbor)', money(sh.perQuarter)) +
+    '</div>';
+
+  var reserve = CinfTax.taxReservePlan(est.totalFederal, $('reserved').value, $('weeks').value, est.netProfit);
+  $('reserveOut').innerHTML =
+    '<div class="bar"><i style="width:' + reserve.pctReserved + '%"></i></div>' +
+    (reserve.covered ? '<span class="pill ok">Fully reserved</span>' : '<span class="pill warn">' + reserve.pctReserved + '% reserved</span>') +
+    row('Estimated federal tax', money(reserve.estimatedTax)) +
+    row('Already reserved', money(reserve.alreadyReserved)) +
+    row('Shortfall', money(reserve.shortfall)) +
+    row('Set aside per week', money(reserve.perWeek), 'total') +
+    row('Set aside per month', money(reserve.perMonth)) +
+    (reserve.suggestedPctOfProfit !== null ? row('That is this share of profit', reserve.suggestedPctOfProfit + '%') : '') +
+    '<p class="small">Move it to a separate account the day money comes in — future you says thanks.</p>';
+}
+
+function renderVault() {
+  var s = CinfTax.summarizeExpenses(expenses);
+  var html = '<div class="rows">' +
+    row('Vault total (deductible, feeds dashboard)', money(s.total), 'total') +
+    row('Expenses logged', s.count) +
+    row('Without receipt', s.missingReceiptCount + ' · ' + money(s.missingReceiptTotal)) +
+    '</div>';
+  if (s.missingReceiptCount) html += '<p class="small"><span class="pill warn">Missing receipts</span> Expenses over $75 generally need documentary evidence; a log entry alone may not survive an audit.</p>';
+  html += '<table><tr><th>Date</th><th>Category / purpose</th><th>Amount</th><th></th></tr>' +
+    expenses.map(function (e, i) {
+      return '<tr><td>' + esc(e.date) + '</td><td>' + esc(e.category) + '<br><span class="small">' + esc(e.purpose) +
+        (e.hasReceipt ? '' : ' · <b>no receipt</b>') + '</span></td><td><b>' + money(Math.max(0, parseFloat(e.amount) || 0)) +
+        '</b></td><td><button class="small-btn" data-del-expense="' + i + '">Delete</button></td></tr>';
+    }).join('') + '</table>';
+  $('vaultOut').innerHTML = html;
+}
+
+function renderDeductions() {
+  var d = deductions();
+  $('deductionsOut').innerHTML =
+    row('Miles Jan–Jun × 72.5¢', money(d.mileage.firstHalfDeduction)) +
+    row('Miles Jul–Dec × 76¢', money(d.mileage.secondHalfDeduction)) +
+    row('Parking and tolls', money(d.mileage.tollsParking)) +
+    row('Mileage deduction', money(d.mileage.total)) +
+    row('Home office (' + d.home.countedSqft + ' sq ft × $5' + (d.home.capped ? ', capped at 300' : '') + ')', money(d.home.deduction)) +
+    row('Total forgotten deductions', money(d.mileage.total + d.home.deduction), 'total') +
+    '<p class="small">Keep a contemporaneous mileage log (date, destination, business purpose) — without it the deduction can be disallowed. Home office must be regular and exclusive business use.</p>';
+}
+
+function renderDeadlines() {
+  $('deadlineOut').innerHTML = '<table><tr><th>Date</th><th>What</th></tr>' +
+    CinfTax.DEADLINES_2026_2027.map(function (d) {
+      return '<tr><td><b>' + esc(d.date) + '</b></td><td>' + esc(d.what) + '</td></tr>';
+    }).join('') + '</table>';
+  var p = CinfTax.latePenaltyEstimate($('penTaxDue').value, $('penMonthsFile').value, $('penMonthsPay').value);
+  $('penaltyOut').innerHTML =
+    row('Failure-to-file (' + p.filePct + '%)', money(p.filePenalty)) +
+    row('Failure-to-pay (' + p.payPct + '%)', money(p.payPenalty)) +
+    row('Total penalty (interest extra)', money(p.totalPenalty), 'total') +
+    '<p class="small">Filing on time, even if you cannot pay in full, avoids the much bigger 5%/month penalty.</p>';
+}
+
+function renderContractors() {
+  if (!contractors.length) { $('contractorOut').innerHTML = '<p class="small">No contractors tracked yet.</p>'; return; }
+  $('contractorOut').innerHTML = '<table><tr><th>Contractor</th><th>Paid</th><th>Status</th><th></th></tr>' +
+    contractors.map(function (c, i) {
+      var s = CinfTax.contractor1099Status(c.paid, c.hasW9);
+      var pill = s.status === 'file-1099' ? '<span class="pill bad">File 1099-NEC</span>'
+        : s.status === 'file-1099-w9-missing' ? '<span class="pill bad">File 1099 — W-9 missing!</span>'
+        : s.status === 'approaching' ? '<span class="pill warn">Approaching $2,000</span>'
+        : '<span class="pill ok">Below threshold</span>';
+      var note = s.needs1099 ? 'Due ' + s.due + (s.w9Missing ? ' · collect the W-9 now' : '')
+        : money(s.remaining) + ' to the threshold' + (s.w9Missing ? ' · no W-9 yet' : ' · W-9 on file');
+      return '<tr><td>' + esc(c.name) + '<br><span class="small">' + esc(note) + '</span></td><td><b>' + money(s.paid) +
+        '</b></td><td>' + pill + '</td><td><button class="small-btn" data-del-contractor="' + i + '">Delete</button></td></tr>';
     }).join('') + '</table>';
 }
+
 function renderSales() {
   var r = CinfTax.salesTax(stateSel.value, parseFloat($('saleAmt').value) || 0, $('useAvg').checked);
   if (!r) { $('salesOut').innerHTML = '<p class="small">This state\'s base rate is not in the demo dataset yet — we would rather show nothing than invent a rate. Contribute it on GitHub.</p>'; return; }
@@ -173,46 +399,220 @@ function renderSales() {
     row('Customer pays', money(r.total), 'total') +
     '<p class="small">Base rate only' + ($('useAvg').checked && r.state.avgCombined !== null ? ' — average combined shown' : '') + '. Your exact rate depends on the delivery address (city/county/district).</p>';
 }
+
 function renderNexus() {
-  var r = CinfTax.nexusStatus(nexusSel.value, parseFloat($('nexusSales').value) || 0);
-  var pill, msg;
-  if (r.status === 'no-state-sales-tax') { pill = '<span class="pill ok">No state sales tax</span>'; msg = r.state.name + ' has no statewide sales tax.' + (r.state.nexusNote ? ' Note: ' + r.state.nexusNote + '.' : ''); }
-  else if (r.status === 'threshold-reached') { pill = '<span class="pill bad">Threshold reached</span>'; msg = 'You likely must register, collect and remit ' + r.state.name + ' sales tax. Talk to your CPA now.'; }
-  else if (r.status === 'approaching') { pill = '<span class="pill warn">Approaching</span>'; msg = 'You are at ' + r.pct + '% of the ' + money(r.state.nexus) + ' threshold. Plan registration before you cross it.'; }
-  else { pill = '<span class="pill ok">Below threshold</span>'; msg = 'You are at ' + r.pct + '% of the ' + money(r.state.nexus) + ' threshold.'; }
-  if (r.state && r.state.nexusNote && r.status !== 'no-state-sales-tax') msg += ' (' + r.state.name + ' ' + r.state.nexusNote + '.)';
-  $('nexusOut').innerHTML = '<div class="bar"><i style="width:' + Math.min(100, r.pct) + '%"></i></div>' + pill + '<p class="small">' + msg + '</p>';
+  var results = CinfTax.nexusMulti(nexusEntries);
+  if (!results.length) { $('nexusOut').innerHTML = '<p class="small">No states tracked yet.</p>'; return; }
+  $('nexusOut').innerHTML = results.map(function (r, i) {
+    var pill, msg;
+    if (r.status === 'no-state-sales-tax') { pill = '<span class="pill ok">No state sales tax</span>'; msg = r.state.name + ' has no statewide sales tax.' + (r.state.nexusNote ? ' Note: ' + r.state.nexusNote + '.' : ''); }
+    else if (r.status === 'threshold-reached') { pill = '<span class="pill bad">Threshold reached</span>'; msg = 'You likely must register, collect and remit ' + r.state.name + ' sales tax. Talk to your CPA now.'; }
+    else if (r.status === 'approaching') { pill = '<span class="pill warn">Approaching</span>'; msg = 'At ' + r.pct + '% of the ' + money(r.state.nexus) + ' threshold — ' + money(r.remaining) + ' to go. Plan registration before you cross it.'; }
+    else { pill = '<span class="pill ok">Below threshold</span>'; msg = 'At ' + r.pct + '% of the ' + money(r.state.nexus) + ' threshold — ' + money(r.remaining) + ' to go.'; }
+    if (r.state && r.state.nexusNote && r.status !== 'no-state-sales-tax') msg += ' (' + r.state.name + ' ' + r.state.nexusNote + '.)';
+    return '<div style="margin-top:14px"><b>' + esc(r.state ? r.state.name : '?') + '</b> · ' + money(r.sales) + ' sold ' + pill +
+      ' <button class="small-btn" data-del-nexus="' + esc(r.state ? r.state.code : '') + '">Remove</button>' +
+      '<div class="bar"><i style="width:' + Math.min(100, r.pct) + '%"></i></div>' +
+      '<p class="small">' + esc(msg) + '</p></div>';
+  }).join('');
 }
+
 function renderPayroll() {
   var p = CinfTax.employerPayroll(parseFloat($('wages').value) || 0, parseFloat($('employees').value) || 0);
+  var pen = CinfTax.payrollDepositPenalty($('depositAmt').value, $('depositDays').value, $('depositNotice').checked);
   $('payrollOut').innerHTML =
     row('Social Security 6.2% (per employee)', money(p.socialSecurity)) +
     row('Medicare 1.45% (per employee)', money(p.medicare)) +
     row('Employer FICA per employee / year', money(p.perEmployee)) +
-    row('Total employer FICA / year', money(p.total), 'total');
+    row('Total employer FICA / year (' + p.employees + ' employees)', money(p.total), 'total') +
+    row('Late-deposit penalty (' + Math.round(pen.rate*100) + '% of ' + money(pen.deposit) + ')', money(pen.penalty)) +
+    '<p class="small">Tiers: 2% (1–5 days), 5% (6–15), 10% (16+), 15% after IRS notice. Withheld employee tax is held in trust — willful failure can make it the owner\'s personal liability (Trust Fund Recovery Penalty).</p>';
 }
-['gross','expenses','other','status'].forEach(function (id) { $(id).addEventListener('input', renderOwner); });
-['state','saleAmt','useAvg'].forEach(function (id) { $(id).addEventListener('input', renderSales); });
-['nexusState','nexusSales'].forEach(function (id) { $(id).addEventListener('input', renderNexus); });
-['wages','employees'].forEach(function (id) { $(id).addEventListener('input', renderPayroll); });
 
+function renderChecklist() {
+  var score = CinfTax.readinessScore(checklist);
+  $('checklistOut').innerHTML =
+    '<div class="bar"><i style="width:' + score.pct + '%"></i></div>' +
+    '<p>' + (score.pct >= 100 ? '<span class="pill ok">Ready for your accountant</span>'
+      : score.pct >= 70 ? '<span class="pill warn">Almost ready</span>'
+      : '<span class="pill bad">Not ready yet</span>') +
+    ' <b>' + score.pct + '%</b> · ' + score.done + ' of ' + score.total + ' documents ready</p>' +
+    checklist.map(function (item, i) {
+      return '<div class="check-item"><input type="checkbox" id="chk' + i + '" data-check="' + i + '"' + (item.done ? ' checked' : '') +
+        '><label for="chk' + i + '">' + esc(item.label) + '</label></div>';
+    }).join('') +
+    (score.missing.length ? '<p class="small">Still missing: ' + esc(score.missing.join(', ')) + '.</p>' : '');
+}
+
+function renderAll() {
+  renderVault(); renderDeductions(); renderOwner(); renderDeadlines();
+  renderContractors(); renderSales(); renderNexus(); renderPayroll(); renderChecklist();
+}
+
+/* ---------- events ---------- */
+['gross','expenses','w2','other','status','priorTax','priorAgi','withholding','reserved','weeks'].forEach(function (id) {
+  $(id).addEventListener('input', renderOwner);
+});
+['milesH1','milesH2','tolls','homeOffice'].forEach(function (id) {
+  $(id).addEventListener('input', function () { renderDeductions(); renderOwner(); });
+});
+['penTaxDue','penMonthsFile','penMonthsPay'].forEach(function (id) { $(id).addEventListener('input', renderDeadlines); });
+['state','saleAmt','useAvg'].forEach(function (id) { $(id).addEventListener('input', renderSales); });
+['wages','employees','depositAmt','depositDays','depositNotice'].forEach(function (id) { $(id).addEventListener('input', renderPayroll); });
+
+$('addExpenseBtn').addEventListener('click', function () {
+  var amount = parseFloat($('expAmount').value);
+  if (!isFinite(amount) || amount <= 0) { alert('Enter an expense amount greater than zero.'); return; }
+  expenses.push({
+    date: $('expDate').value || new Date().toISOString().slice(0, 10),
+    category: $('expCategory').value,
+    amount: amount,
+    purpose: $('expPurpose').value.trim() || '(no purpose noted)',
+    hasReceipt: $('expReceipt').checked
+  });
+  save('cinf-us-v2-expenses', expenses);
+  $('expAmount').value = ''; $('expPurpose').value = '';
+  renderVault(); renderOwner();
+});
+$('exportCsvBtn').addEventListener('click', function () {
+  var lines = ['date,category,amount,purpose,has_receipt'];
+  expenses.forEach(function (e) {
+    lines.push([e.date, '"' + String(e.category).replace(/"/g, '""') + '"',
+      Math.max(0, parseFloat(e.amount) || 0).toFixed(2),
+      '"' + String(e.purpose).replace(/"/g, '""') + '"', e.hasReceipt ? 'yes' : 'no'].join(','));
+  });
+  download('cinf-code-us-expenses.csv', lines.join('\n'));
+});
+document.addEventListener('click', function (ev) {
+  var t = ev.target;
+  if (t.getAttribute && t.getAttribute('data-del-expense') !== null) {
+    expenses.splice(parseInt(t.getAttribute('data-del-expense'), 10), 1);
+    save('cinf-us-v2-expenses', expenses); renderVault(); renderOwner();
+  }
+  if (t.getAttribute && t.getAttribute('data-del-contractor') !== null) {
+    contractors.splice(parseInt(t.getAttribute('data-del-contractor'), 10), 1);
+    save('cinf-us-v2-contractors', contractors); renderContractors();
+  }
+  if (t.getAttribute && t.getAttribute('data-del-nexus') !== null) {
+    var code = t.getAttribute('data-del-nexus');
+    nexusEntries = nexusEntries.filter(function (e) { return e.code !== code; });
+    save('cinf-us-v2-nexus', nexusEntries); renderNexus();
+  }
+});
+document.addEventListener('change', function (ev) {
+  var t = ev.target;
+  if (t.getAttribute && t.getAttribute('data-check') !== null) {
+    checklist[parseInt(t.getAttribute('data-check'), 10)].done = t.checked;
+    save('cinf-us-v2-checklist', checklist); renderChecklist();
+  }
+});
+$('addContractorBtn').addEventListener('click', function () {
+  var name = $('conName').value.trim();
+  var paid = parseFloat($('conPaid').value);
+  if (!name) { alert('Enter the contractor name.'); return; }
+  if (!isFinite(paid) || paid < 0) { alert('Enter how much you paid this contractor this year.'); return; }
+  contractors.push({ name: name, paid: paid, hasW9: $('conW9').checked });
+  save('cinf-us-v2-contractors', contractors);
+  $('conName').value = ''; $('conPaid').value = ''; $('conW9').checked = false;
+  renderContractors();
+});
+$('addNexusBtn').addEventListener('click', function () {
+  var code = nexusSel.value;
+  var sales = Math.max(0, parseFloat($('nexusSales').value) || 0);
+  var existing = nexusEntries.filter(function (e) { return e.code === code; })[0];
+  if (existing) existing.sales = sales; else nexusEntries.push({ code: code, sales: sales });
+  save('cinf-us-v2-nexus', nexusEntries);
+  renderNexus();
+});
+$('exportPackageBtn').addEventListener('click', function () {
+  var est = lastEstimate || {};
+  var score = CinfTax.readinessScore(checklist);
+  var vault = CinfTax.summarizeExpenses(expenses);
+  var lines = [
+    'CINF CODE US — accountant package (demo export)',
+    'Business: ' + $('biz').value,
+    'Generated: ' + new Date().toISOString().slice(0, 10),
+    '',
+    'Readiness score: ' + score.pct + '% (' + score.done + '/' + score.total + ')',
+    'Still missing: ' + (score.missing.join(', ') || 'nothing'),
+    '',
+    'Net profit (Schedule C): ' + money(est.netProfit || 0),
+    'Expense vault total: ' + money(vault.total) + ' (' + vault.count + ' expenses, ' +
+      vault.missingReceiptCount + ' without receipt = ' + money(vault.missingReceiptTotal) + ')',
+    'QBI deduction estimate: ' + money(est.qbi ? est.qbi.deduction : 0),
+    'Total federal estimate: ' + money(est.totalFederal || 0),
+    '',
+    'Contractors (1099-NEC threshold $2,000 for 2026):'
+  ];
+  contractors.forEach(function (c) {
+    var s = CinfTax.contractor1099Status(c.paid, c.hasW9);
+    lines.push('- ' + c.name + ': paid ' + money(s.paid) + ', W-9 ' + (c.hasW9 ? 'on file' : 'MISSING') +
+      (s.needs1099 ? ', FILE 1099-NEC by ' + s.due : ''));
+  });
+  lines.push('', 'Nexus watch:');
+  CinfTax.nexusMulti(nexusEntries).forEach(function (r) {
+    lines.push('- ' + (r.state ? r.state.name : '?') + ': ' + money(r.sales) + ' sold, ' + r.pct + '% of threshold (' + r.status + ')');
+  });
+  lines.push('', 'Educational estimator only — not tax advice, does not file returns.');
+  download('cinf-code-us-accountant-package.txt', lines.join('\n'));
+});
+$('printBtn').addEventListener('click', function () { window.print(); });
+
+/* ---------- accountant invite: strong code, expiry, revocation ---------- */
+function strongCode() {
+  var bytes = new Uint8Array(12);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  var hex = Array.prototype.map.call(bytes, function (b) {
+    return ('0' + b.toString(16)).slice(-2);
+  }).join('').toUpperCase();
+  return hex.replace(/(.{6})(.{6})(.{6})(.{6})/, '$1-$2-$3-$4');
+}
+function renderInvite() {
+  var invite = load('cinf-us-invite', null);
+  var box = $('inviteBox'), revoke = $('revokeBtn');
+  if (!invite) { box.style.display = 'none'; revoke.style.display = 'none'; return; }
+  box.style.display = 'block';
+  var expired = invite.expiresAt && Date.now() > invite.expiresAt;
+  if (invite.revoked || expired) {
+    box.innerHTML = '<b>Invite ' + (invite.revoked ? 'revoked' : 'expired') + '</b> for ' + esc(invite.email) +
+      ' (' + esc(invite.role) + '). Create a new one if your accountant still needs access.';
+    revoke.style.display = 'none';
+    return;
+  }
+  revoke.style.display = '';
+  var link = location.origin + location.pathname + '#invite=' + invite.code;
+  box.innerHTML = '<b>Invite active for ' + esc(invite.email) + '</b> (' + esc(invite.role) + ')<br>' +
+    'Shares: ' + esc((invite.shares || []).join(', ') || 'nothing yet') + ' · Business: ' + esc(invite.business) + '<br>' +
+    esc(link) + '<br><span class="small">Expires ' + esc(new Date(invite.expiresAt).toLocaleDateString('en-US')) +
+    ' (7 days). Demo link stored only in this browser — revoke it anytime with the button above.</span>';
+}
 $('inviteBtn').addEventListener('click', function () {
   var email = $('acctEmail').value.trim();
-  var box = $('inviteBox'); box.style.display = 'block';
-  if (!email || email.indexOf('@') < 0) { box.textContent = 'Enter your accountant\'s email first — the invite goes only to them.'; return; }
-  var code = Math.random().toString(36).slice(2, 10).toUpperCase();
+  if (!email || email.indexOf('@') < 0) {
+    var box = $('inviteBox'); box.style.display = 'block';
+    box.textContent = 'Enter your accountant\'s email first — the invite goes only to them.';
+    return;
+  }
   var shares = [];
   if ($('shareBooks').checked) shares.push('books');
   if ($('shareTax').checked) shares.push('tax estimates');
   if ($('shareSales').checked) shares.push('sales tax');
-  var link = location.origin + location.pathname + '#invite=' + code;
-  box.innerHTML = '<b>Invite created for ' + email.replace(/</g,'&lt;') + '</b> (' + $('acctRole').value + ')<br>' +
-    'Shares: ' + (shares.join(', ') || 'nothing yet') + ' · Business: ' + $('biz').value.replace(/</g,'&lt;') + '<br>' + link +
-    '<br><span class="small">Demo link — in the real product this expires, is single-use, and you can revoke access anytime.</span>';
-  try { localStorage.setItem('cinf-us-invite', JSON.stringify({email:email, code:code, shares:shares})); } catch (e) {}
+  save('cinf-us-invite', {
+    email: email, role: $('acctRole').value, shares: shares,
+    business: $('biz').value, code: strongCode(),
+    createdAt: Date.now(), expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, revoked: false
+  });
+  renderInvite();
+});
+$('revokeBtn').addEventListener('click', function () {
+  var invite = load('cinf-us-invite', null);
+  if (invite) { invite.revoked = true; save('cinf-us-invite', invite); }
+  renderInvite();
 });
 
-renderOwner(); renderSales(); renderNexus(); renderPayroll();
+renderAll();
+renderInvite();
 </script>
 </body>
 </html>
