@@ -236,3 +236,5 @@ Substitui a licença MIT desta versão em diante; cópias obtidas sob a licença
   running the real page: 5 chips render, seals honest, area click
   enters demo + scrolls + highlights, name click lands on engines
   detail, cross-check still renders, explore/dashboard unchanged.
+
+- 2026-12-30: Added discreet "💚 Support the creator" button linking to https://ko-fi.com/ludwilunity (approved by Wilson; voluntary support, PayPal via Ko-fi).
